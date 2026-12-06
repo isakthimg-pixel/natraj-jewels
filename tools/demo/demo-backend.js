@@ -4,7 +4,7 @@
 (function(){
 'use strict';
 const BASE = 'https://uottxgpjgakinqprexsp.supabase.co';
-const KEY = 'natraj-demo-db-v52';
+const KEY = 'natraj-demo-db-v53';
 const APPS = ['attendance', 'rates', 'todo', 'expenses', 'banking', 'crm', 'wishes', 'estimates', 'designs', 'chits', 'silver', 'campaigns', 'jobs'];
 const pad = n => String(n).padStart(2, '0');
 const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -23,7 +23,7 @@ function seed(){
   const manager = {user_id: uid(), name: 'Sample Manager', username: 'sample-manager', is_owner: false, apps: ['attendance', 'rates', 'todo', 'expenses', 'banking', 'crm', 'wishes', 'estimates', 'designs', 'chits', 'silver', 'campaigns', 'jobs'], staff_id: staff[0].id, created_at: now()};
   const worker = {user_id: uid(), name: 'Sample Staff 2', username: 'sample-staff-2', is_owner: false, apps: [], staff_id: staff[1].id, created_at: now()};
   const db = {
-    staff, profiles: [owner, manager, worker], settings: [{id: 1, weekly_off: 0, rate_due: '10:30:00', expense_categories: ['Salary & wages', 'Rent', 'Electricity', 'Tea & snacks', 'Staff food', 'Transport & petrol', 'Packing & boxes', 'Repairs & maintenance', 'Hallmarking', 'Stationery & printing', 'Advertising', 'Pooja & festival', 'Bank charges', 'Insurance', 'Other'], device_lock: false, mjdta_auto: true, thanks_picture: '', estimate_va: 12, review_link: 'https://g.page/r/natraj-jewels-demo/review', silver_items: ['Anklet', 'Toe ring', 'Chain', 'Bangle', 'Bracelet', 'Ring', 'Kumkum bowl', 'Plate', 'Glass', 'Lamp (vilakku)', 'Pooja set', 'Idol', 'Kids items', 'Coin', 'Bar', 'Old silver'], job_services: ['Polish', 'Soldering', 'Size change', 'Stone setting', 'Rhodium / plating', 'Hook / clasp', 'Cleaning', 'Chain repair', 'Screw / pin', 'Enamel']}], attendance: [], leave_requests: [], rates: [], tasks: [], expenses: [], notifications: [], bank_accounts: [], bank_entries: [], customers: [], customer_activity: [], user_prefs: [], designs: [], photos: {}, chit_plans: [], chit_members: [], chit_payments: [], chitSeq: {card: 1001, receipt: 1}, presence: [], silver_entries: [], report_cards: [], campaigns: [], campaign_contacts: [], campaign_costs: [], approved_devices: [], change_requests: [], jobs: [], entry_queries: [], occasion_done: [], wish_list: [], estimates: [], estSeq: 1, rate_feed: [{id: 1, source: 'MJDTA', fetched_at: now(), update_text: '', gold_22k: null, gold_18k: null, gold_14k: null, silver: null, ok: true, error: '', auto_at: new Date(Date.now() - 12 * 60e3).toISOString(), auto_result: 'No change at MJDTA.', applied_key: ''}], campaign_posts: [], marketing_dates: [],
+    staff, profiles: [owner, manager, worker], settings: [{id: 1, weekly_off: 0, rate_due: '10:30:00', expense_categories: ['Salary & wages', 'Rent', 'Electricity', 'Tea & snacks', 'Staff food', 'Transport & petrol', 'Packing & boxes', 'Repairs & maintenance', 'Hallmarking', 'Stationery & printing', 'Advertising', 'Pooja & festival', 'Bank charges', 'Insurance', 'Other'], device_lock: false, mjdta_auto: true, thanks_picture: '', signin_picture: '', estimate_va: 12, review_link: 'https://g.page/r/natraj-jewels-demo/review', silver_items: ['Anklet', 'Toe ring', 'Chain', 'Bangle', 'Bracelet', 'Ring', 'Kumkum bowl', 'Plate', 'Glass', 'Lamp (vilakku)', 'Pooja set', 'Idol', 'Kids items', 'Coin', 'Bar', 'Old silver'], job_services: ['Polish', 'Soldering', 'Size change', 'Stone setting', 'Rhodium / plating', 'Hook / clasp', 'Cleaning', 'Chain repair', 'Screw / pin', 'Enamel']}], attendance: [], leave_requests: [], rates: [], tasks: [], expenses: [], notifications: [], bank_accounts: [], bank_entries: [], customers: [], customer_activity: [], user_prefs: [], designs: [], photos: {}, chit_plans: [], chit_members: [], chit_payments: [], chitSeq: {card: 1001, receipt: 1}, presence: [], silver_entries: [], report_cards: [], campaigns: [], campaign_contacts: [], campaign_costs: [], approved_devices: [], change_requests: [], jobs: [], entry_queries: [], occasion_done: [], wish_list: [], estimates: [], estSeq: 1, rate_feed: [{id: 1, source: 'MJDTA', fetched_at: now(), update_text: '', gold_22k: null, gold_18k: null, gold_14k: null, silver: null, ok: true, error: '', auto_at: new Date(Date.now() - 12 * 60e3).toISOString(), auto_result: 'No change at MJDTA.', applied_key: ''}], campaign_posts: [], marketing_dates: [],
     users: {owner: {id: owner.user_id, pin: '111111', recovery: 'DEMO-2026'}, 'sample-manager': {id: manager.user_id, pin: '222222'}, 'sample-staff-2': {id: worker.user_id, pin: '333333'}},
     tokens: {}
   };
@@ -717,7 +717,7 @@ function rpc(name, a, me, headers){
     const d = db.approved_devices.find(x => x.key_hash === k); if(d) d.name = nm; else db.approved_devices.push({id: uid(), name: nm, key_hash: k, approved_by_name: me.name, created_at: now(), last_seen_at: null});
     return rpc('device_status', {}, me, headers);
   }
-  if(me && !deviceOk(me, headers) && !['login_names', 'setup_needed', 'leave_staff', 'request_leave', 'presence_out', 'heartbeat', 'login_check'].includes(name)) return {status: 403, body: {code: '42501', message: 'permission denied'}};
+  if(me && !deviceOk(me, headers) && !['login_names', 'setup_needed', 'signin_picture', 'leave_staff', 'request_leave', 'presence_out', 'heartbeat', 'login_check'].includes(name)) return {status: 403, body: {code: '42501', message: 'permission denied'}};
   if(name === 'heartbeat' && me && !deviceOk(me, headers)) a = Object.assign({}, a, {p_page: 'Not approved device'});
   if(name === 'heartbeat' && me){ const d = db.approved_devices.find(x => x.key_hash === devKey(headers)); if(d) d.last_seen_at = now(); }
   const pg = message => ({status: 400, body: {code: '22023', message, details: null, hint: null}});
@@ -733,6 +733,7 @@ function rpc(name, a, me, headers){
     }
     case 'presence_out': { const r = me && db.presence.find(x => x.user_id === me.user_id); if(r){ r.signed_out_at = now(); r.demo_live = false; } return {status: 200, body: null}; }
     case 'bank_account_choices': return {status: 200, body: (canUse(me, 'expenses') || canUse(me, 'banking') || canUse(me, 'silver')) ? db.bank_accounts.filter(x => x.active).map(x => ({id: x.id, name: x.name, last4: x.last4})).sort((x, y) => x.name.localeCompare(y.name)) : []};
+    case 'signin_picture': return {status: 200, body: (db.settings[0] || {}).signin_picture || ''};
     case 'setup_needed': return {status: 200, body: !db.profiles.some(p => p.is_owner)};
     case 'login_names': return {status: 200, body: db.profiles.map(p => ({name: p.name, username: p.username})).sort((x, y) => x.name.localeCompare(y.name))};
     case 'expense_from_bank': {
@@ -1341,10 +1342,10 @@ function chitsRest(table, method, params, body, single, wantRows, me){
 }
 /* the photo bucket: the demo keeps the pictures in NJ_DEMO.photo, so this only answers */
 function storage(method, p, body, me){
-  const m = /^\/storage\/v1\/object\/(sign\/)?(designs|jobs|marketing)(\/(.*))?$/.exec(p);
+  const m = /^\/storage\/v1\/object\/(sign\/)?(designs|jobs|marketing|site)(\/(.*))?$/.exec(p);
   if(!m) return {status: 404, body: {message: 'Not found'}};
   const bucket = m[2];
-  if(!me || !canUse(me, bucket === 'marketing' ? 'campaigns' : bucket)) return {status: 403, body: {statusCode: '403', error: 'Unauthorized', message: 'new row violates row-level security policy'}};
+  if(!me || (bucket === 'site' ? !me.is_owner : !canUse(me, bucket === 'marketing' ? 'campaigns' : bucket))) return {status: 403, body: {statusCode: '403', error: 'Unauthorized', message: 'new row violates row-level security policy'}};
   if(m[1] && !m[4]) return {status: 200, body: (body.paths || []).map(x => ({path: x, signedURL: '/object/sign/' + bucket + '/' + x + '?token=demo', error: null}))};
   if(m[1] && method === 'POST') return {status: 200, body: {signedURL: '/object/sign/' + bucket + '/' + m[4] + '?token=demo'}};   // one link (createSignedUrl)
   if(!m[1] && m[4] && method === 'POST') return {status: 200, body: {Key: bucket + '/' + decodeURIComponent(m[4]), Id: uid()}};

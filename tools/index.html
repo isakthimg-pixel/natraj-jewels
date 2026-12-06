@@ -32,10 +32,10 @@
 .todayrate .when{font-size:.78rem;color:var(--muted)}
 .todayrate.old .vals{opacity:.55}
 @media (max-width:640px){.todayrate{width:100%}}
-/* the sign-in page: the pen sketch of the shop with the sign-in card resting on its edge */
+/* the sign-in page: the picture of the shop with the sign-in card resting on its edge */
 .stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);align-items:center;padding-block:clamp(8px,2vw,20px) clamp(16px,3vw,32px)}
 .stage-art{grid-area:1/1/2/2;min-width:0}
-.stage-art svg{display:block;width:100%;height:auto;transform:rotate(-.8deg);filter:drop-shadow(0 3px 8px rgba(59,36,32,.14))}
+.stage-art svg,.stage-art img{display:block;width:100%;height:auto;border-radius:6px;transform:rotate(-.8deg);filter:drop-shadow(0 3px 8px rgba(59,36,32,.14))}
 .stage-card{grid-area:1/2/2/3;position:relative;z-index:1;margin-left:clamp(-44px,-3vw,-20px);display:grid;gap:14px;box-shadow:0 10px 30px rgba(59,36,32,.14)}
 .stage-card .eyebrow{margin:0}
 .stage-card h2{font-size:clamp(1.6rem,3vw,2rem);color:var(--maroon);margin:0}
@@ -93,14 +93,26 @@ function tile(href, name, desc, cls, ic){
   return '<a class="tile' + (cls ? ' ' + cls : '') + '" href="' + href + '"><span class="tile-top"><span class="tile-ic">' + NJ.icon(ic) + '</span><span class="eyebrow">' + (cls === 'owner' ? 'Owner' : 'App') + '</span></span><h3>' + esc(name) + '</h3><p>' + esc(desc) + '</p><span class="go">Open ›</span></a>';
 }
 
-// the pen sketch of the shop (drawn by art/make-store-sketch.js), put inline so its handwriting font loads
+// the sign-in picture: the owner's own (People & settings, kept in the public "site" bucket), else the drawing of
+// the shop as a jigsaw (drawn by art/signin/make.py, made from the pen sketch), put inline so it scales crisply
 let sketch = null;
 async function loadSketch(el){
-  try { if(!sketch){ const r = await fetch('img/store-sketch.svg'); if(r.ok) sketch = await r.text(); } } catch(e){}
+  let own = '';
+  try { own = (await NJ.sb.rpc('signin_picture')).data || ''; } catch(e){}
+  if(own){
+    const img = new Image(); img.alt = 'The Natraj Jewels shop'; img.src = NJ.sb.storage.from('site').getPublicUrl(own).data.publicUrl;
+    img.onerror = () => { own = ''; drawn(el); };
+    if(document.body.contains(el)){ el.innerHTML = ''; el.appendChild(img); }
+    return;
+  }
+  drawn(el);
+}
+async function drawn(el){
+  try { if(!sketch){ const r = await fetch('img/signin-art.svg'); if(r.ok) sketch = await r.text(); } } catch(e){}
   if(sketch && document.body.contains(el)) el.innerHTML = sketch;
 }
 
-// signed out: the sketch with the sign-in card on its edge, the form right on the page
+// signed out: the picture with the sign-in card on its edge, the form right on the page
 async function render(me){
   document.getElementById('band').hidden = !me;
   if(!me){

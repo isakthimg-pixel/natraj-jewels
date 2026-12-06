@@ -37,6 +37,8 @@
 .tskey{font-size:.85rem;color:var(--muted)} .tskey code{word-break:break-all;color:var(--ink);font-size:.95rem}
 .tssteps{margin:0 0 6px;padding-left:20px} .tsstate{margin:0}
 .who .ts-on{color:var(--p);font-weight:600}
+.sipic{max-width:520px}
+.sipic img{display:block;width:100%;height:auto;border-radius:6px;border:1px solid var(--line);background:var(--line)}
 </style>
 </head>
 <body class="signed-out not-owner">
@@ -144,6 +146,14 @@
         <p>Records are saved online in your Supabase database. Download a copy of everything once a week and keep it safe.</p>
         <div class="bar"><button class="btn btn-maroon" id="exportAll">Download everything</button></div>
       </div>
+      <div class="form panel" style="grid-column:1/-1">
+        <h3>Sign-in page picture</h3>
+        <p>The picture everyone sees beside the sign-in box. Put a photo of the shop or any picture you like in place of the standard drawing. Anyone who opens the site can see it, even before signing in.</p>
+        <div class="sipic"><img id="siPic" alt="The sign-in page picture"></div>
+        <p class="hint" id="siNote" style="margin:0;font-size:.85rem;color:var(--muted)"></p>
+        <div class="bar"><button class="btn btn-maroon" type="button" id="siUpload">Upload a picture</button><button class="btn" type="button" id="siStd" hidden>Use the standard drawing</button></div>
+        <input type="file" id="siFile" accept="image/jpeg,image/png,image/webp" hidden>
+      </div>
       <div class="form panel" id="devPanel" style="grid-column:1/-1">
         <h3>Devices staff can use</h3>
         <p>Approve the shop’s computer here, on that computer. Then switch on the lock, and staff can use the apps only on approved devices; on their own phones or at home they see nothing. Owners can use any device. The “Apply for leave” page stays open on any phone.</p>
@@ -197,6 +207,7 @@ async function load(){
   $('shopOpens').value = String(set.shop_opens || '10:00').slice(0, 5);
   $('shopCloses').value = String(set.shop_closes || '20:30').slice(0, 5);
   $('signinLimit').checked = !!set.signin_limit;
+  showSignin(set.signin_picture || '');
 }
 function render(){
   if(curTab === 'people') renderPeople();
@@ -500,6 +511,39 @@ async function setUpTwoStep(){
 $('newCode').onclick = async () => {
   if(!await ask('Make a new recovery code?', 'The old recovery code will stop working.', 'Make new code')) return;
   try{ const r = await people('new_recovery'); NJ.showRecoveryCode(r.recovery); }catch(x){ toast(x.message); }
+};
+// the sign-in page picture: made smaller here (at most 1600 pixels across) and kept in the public "site" bucket
+function showSignin(path){
+  shop.signin_picture = path;
+  $('siPic').src = path ? sb.storage.from('site').getPublicUrl(path).data.publicUrl : '../img/signin-art.svg';
+  $('siNote').textContent = path ? 'Your own picture is showing.' : 'The standard drawing is showing.';
+  $('siStd').hidden = !path;
+}
+$('siUpload').onclick = () => $('siFile').click();
+$('siFile').addEventListener('change', async () => {
+  const f = $('siFile').files[0]; $('siFile').value = '';
+  if(!f) return;
+  $('siUpload').disabled = true;
+  try{
+    const bmp = await createImageBitmap(f), k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height)), cv = document.createElement('canvas');
+    cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k); cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+    const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', .86));
+    const path = 'signin/' + Date.now() + '.jpg', old = shop.signin_picture;
+    const up = await sb.storage.from('site').upload(path, await blob.arrayBuffer(), {contentType: 'image/jpeg', upsert: false});
+    if(up.error) throw new Error(NJ.friendly(up.error));
+    must(await sb.from('settings').update({signin_picture: path}).eq('id', 1).select());
+    if(old) sb.storage.from('site').remove([old]).catch(() => {});
+    showSignin(path); toast('Saved. The sign-in page shows your picture now.');
+  }catch(err){ toast(err.message || 'The picture could not be saved.'); }
+  $('siUpload').disabled = false;
+});
+$('siStd').onclick = async () => {
+  try{
+    const old = shop.signin_picture;
+    must(await sb.from('settings').update({signin_picture: ''}).eq('id', 1).select());
+    if(old) sb.storage.from('site').remove([old]).catch(() => {});
+    showSignin(''); toast('The standard drawing is back');
+  }catch(err){ toast(err.message); }
 };
 $('exportAll').onclick = async () => { try{ await NJ.exportAll(); }catch(x){ toast(x.message); } };
 
