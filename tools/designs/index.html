@@ -37,6 +37,22 @@
 .sum tr:last-child td{border-bottom:0}
 .sum tfoot td{font-weight:700;border-top:2px solid var(--line)}
 .sum .late{color:var(--err);font-weight:600}
+.sum-row{cursor:pointer}
+.sum-row:hover td{background:color-mix(in srgb,var(--gold) 7%,var(--card))}
+.sum-row .chev{display:inline-block;width:14px;color:var(--gold);transition:transform .2s}
+.sum-row.open .chev{transform:rotate(90deg)}
+.sum-row.open td{background:color-mix(in srgb,var(--gold) 10%,var(--card));border-bottom-color:transparent}
+.sum-detail > td{background:var(--paper);padding:14px}
+.pcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:4px;overflow:hidden;display:grid;align-content:start}
+.pc-ph{aspect-ratio:4/3;background:var(--paper);display:grid;place-items:center;position:relative;overflow:hidden;color:var(--muted);font-size:.8rem}
+.pc-ph a{position:absolute;inset:0}
+.pc-ph img{display:block;width:100%;height:100%;object-fit:cover}
+.pc-ph .n{position:absolute;right:8px;bottom:8px;background:rgba(42,30,27,.72);color:#fff;font-size:.7rem;font-weight:600;padding:3px 7px;border-radius:999px}
+.pc dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;padding:12px;font-size:.86rem}
+.pc dt{color:var(--muted)} .pc dd{margin:0;min-width:0;overflow-wrap:anywhere} .pc dd.late{color:var(--err);font-weight:600}
+.pc-more{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 12px}
+.pc-more img{width:52px;height:52px;object-fit:cover;border-radius:3px;border:1px solid var(--line)}
 .count-line{font-size:.88rem;color:var(--muted);margin:0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 
 /* the cards */
@@ -475,45 +491,72 @@ function sumList(){
 function sumRows(list){
   const g = {};
   list.forEach(d => {
-    const k = [d.metal, d.category || 'Jewel', d.purity || ''].join('|');
-    const r = g[k] = g[k] || {metal: d.metal, item: d.category || 'Jewel', purity: d.purity || '', entries: 0, pieces: 0, weight: 0, noWeight: 0, sizes: {}, dealers: new Set(), by: ''};
+    const k = d.metal + '|' + (d.category || 'Jewel');
+    const r = g[k] = g[k] || {key: k, metal: d.metal, item: d.category || 'Jewel', pieces: 0, weight: 0, noWeight: 0, purities: {}, sizes: {}, dealers: new Set(), by: '', list: []};
     const q = d.qty || 1;
-    r.entries++; r.pieces += q;
+    r.pieces += q; r.list.push(d);
+    r.purities[d.purity || ''] = (r.purities[d.purity || ''] || 0) + q;
     if(d.weight_g == null) r.noWeight++; else r.weight += Number(d.weight_g);
     if(d.size) r.sizes[d.size] = (r.sizes[d.size] || 0) + q;
     if(d.supplier) r.dealers.add(d.supplier);
     if(d.needed_by && (!r.by || d.needed_by < r.by)) r.by = d.needed_by;
   });
-  const order = ['Gold', 'Silver', 'Diamond'];
-  return Object.values(g).sort((a, b) => order.indexOf(a.metal) - order.indexOf(b.metal) || CATS.indexOf(a.item) - CATS.indexOf(b.item) || a.purity.localeCompare(b.purity));
+  const order = ['Gold', 'Silver', 'Diamond'], cat = c => { const i = CATS.indexOf(c); return i < 0 ? CATS.length - 1 : i; };
+  Object.values(g).forEach(r => r.list.sort((a, b) => (a.needed_by || '9999').localeCompare(b.needed_by || '9999') || (a.purity || '').localeCompare(b.purity || '')));
+  return Object.values(g).sort((a, b) => order.indexOf(a.metal) - order.indexOf(b.metal) || cat(a.item) - cat(b.item) || a.item.localeCompare(b.item));
 }
-const sizesTxt = r => Object.entries(r.sizes).sort((a, b) => a[0].localeCompare(b[0], undefined, {numeric: true})).map(([s, n]) => n > 1 ? s + ' ×' + n : s).join(', ');
-const wTxt = r => (r.weight ? Number(r.weight.toFixed(3)).toLocaleString('en-IN', {maximumFractionDigits: 3}) + ' g' : '') + (r.noWeight ? (r.weight ? ' + ' : '') + r.noWeight + ' without weight' : '');
-function renderSum(){
+const countTxt = (o, blank) => Object.entries(o).sort((a, b) => a[0] === '' ? 1 : b[0] === '' ? -1 : a[0].localeCompare(b[0], undefined, {numeric: true})).map(([s, n]) => (s || blank) + (n > 1 ? ' ×' + n : '')).join(', ');
+const sizesTxt = r => countTxt(r.sizes, '');
+const purTxt = r => { const k = Object.keys(r.purities); return k.length === 1 ? k[0] : countTxt(r.purities, 'not set'); };
+const gTxt = w => Number(w.toFixed(3)).toLocaleString('en-IN', {maximumFractionDigits: 3}) + ' g';
+const wTxt = r => (r.weight ? gTxt(r.weight) : '') + (r.noWeight ? (r.weight ? ' + ' : '') + r.noWeight + ' without weight' : '');
+const KIND = {enquiry: 'Customer enquiry', restock: 'Restock', rnd: 'R&D suggestion'};
+const openSum = new Set();
+// one piece in the details of a line: everything about it except who it is for
+function pieceCard(d){
+  const facts = [['Stage', STAGE[d.status]], ['For', KIND[d.kind] || ''], ['Purity', d.purity], ['Weight', fmtW(d.weight_g)], ['Size', d.size], ['Pieces', d.qty > 1 ? String(d.qty) : '1'],
+    ['Budget', d.budget != null ? inr(d.budget) : ''], ['Needed by', d.needed_by ? fmtDY(d.needed_by) + (late(d) ? ' (late)' : '') : ''], ['Dealer', d.supplier],
+    ['Expected', d.status === 'ordered' && d.expected ? fmtDY(d.expected) : ''], ['Added', fmtDY(d.created_at)], ['Notes', d.notes]].filter(f => f[1]);
+  return '<div class="pc"><div class="pc-ph">' + (d.photos[0] && src(d.photos[0]) ? '<a href="' + esc(src(d.photos[0])) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(src(d.photos[0])) + '" alt=""></a>' : '<span>No photo</span>') +
+    (d.photos.length > 1 ? '<span class="n">' + d.photos.length + ' photos</span>' : '') + '</div><dl>' + facts.map(([k, v]) => '<dt>' + k + '</dt><dd' + (k === 'Needed by' && late(d) ? ' class="late"' : '') + '>' + esc(v) + '</dd>').join('') + '</dl>' +
+    (d.photos.length > 1 ? '<div class="pc-more">' + d.photos.slice(1).map(p => src(p) ? '<a href="' + esc(src(p)) + '" target="_blank" rel="noopener"><img loading="lazy" src="' + esc(src(p)) + '" alt=""></a>' : '').join('') + '</div>' : '') + '</div>';
+}
+async function renderSum(){
   const sups = [...new Set(items.map(d => d.supplier).filter(Boolean))].sort(), keep = $('sSupplier').value;
   $('sSupplier').innerHTML = '<option value="">Any supplier</option>' + sups.map(s => '<option>' + esc(s) + '</option>').join('') + '<option value="-">No supplier yet</option>';
   if(sups.includes(keep) || keep === '-') $('sSupplier').value = keep;
   document.querySelectorAll('#sStage [data-ss]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ss === sumStage));
   const rows = sumRows(sumList()), pieces = rows.reduce((t, r) => t + r.pieces, 0);
   $('sTitle').textContent = pieces ? pieces + (pieces === 1 ? ' piece' : ' pieces') + ' in ' + rows.length + (rows.length === 1 ? ' line' : ' lines') : 'Nothing here';
-  $('sCount').textContent = rows.length ? 'Like pieces are added together: the same item, metal and purity on one line.' : '';
+  $('sCount').textContent = rows.length ? 'Each kind of item is on one line. Tap a line to see every piece in it.' : '';
   $('sDl').hidden = $('sWa').hidden = !rows.length;
   if(!rows.length){ $('sBody').innerHTML = '<div class="empty"><h3>Nothing here</h3><p>Try another stage or fewer filters.</p></div>'; return; }
+  const open = rows.filter(r => openSum.has(r.key));
+  try{ await sign(open.flatMap(r => r.list.flatMap(d => d.photos))); }catch(e){ toast('Photos could not load: ' + e.message); }
   const today = todayIso();
   $('sBody').innerHTML = '<div style="display:grid;gap:22px">' + ['Gold', 'Silver', 'Diamond'].map(m => {
     const rs = rows.filter(r => r.metal === m); if(!rs.length) return '';
     const tp = rs.reduce((t, r) => t + r.pieces, 0), tw = rs.reduce((t, r) => t + r.weight, 0);
     return '<div class="sum-group"><h3>' + m + ' · ' + tp + (tp === 1 ? ' piece' : ' pieces') + '</h3><div class="sum-wrap"><table class="sum"><thead><tr><th>Item</th><th>Purity</th><th class="n">Pieces</th><th class="n">Total weight</th><th>Sizes</th><th>Dealers</th><th>Earliest needed</th></tr></thead><tbody>' +
-      rs.map(r => '<tr><td><b>' + esc(r.item) + '</b></td><td>' + esc(r.purity || '—') + '</td><td class="n">' + r.pieces + '</td><td class="n">' + esc(wTxt(r) || '—') + '</td><td>' + esc(sizesTxt(r) || '—') + '</td><td>' + esc([...r.dealers].sort().join(', ') || '—') + '</td><td' + (r.by && r.by < today ? ' class="late"' : '') + '>' + esc(r.by ? fmtD(r.by) : '—') + '</td></tr>').join('') +
-      '</tbody><tfoot><tr><td colspan="2">Total</td><td class="n">' + tp + '</td><td class="n">' + (tw ? esc(Number(tw.toFixed(3)).toLocaleString('en-IN', {maximumFractionDigits: 3}) + ' g') : '—') + '</td><td colspan="3"></td></tr></tfoot></table></div></div>';
+      rs.map(r => { const isOpen = openSum.has(r.key);
+        return '<tr class="sum-row' + (isOpen ? ' open' : '') + '" data-key="' + esc(r.key) + '" tabindex="0" aria-expanded="' + isOpen + '"><td><b><span class="chev" aria-hidden="true">›</span>' + esc(r.item) + '</b></td><td>' + esc(purTxt(r) || '—') + '</td><td class="n">' + r.pieces + '</td><td class="n">' + esc(wTxt(r) || '—') + '</td><td>' + esc(sizesTxt(r) || '—') + '</td><td>' + esc([...r.dealers].sort().join(', ') || '—') + '</td><td' + (r.by && r.by < today ? ' class="late"' : '') + '>' + esc(r.by ? fmtD(r.by) : '—') + '</td></tr>' +
+          (isOpen ? '<tr class="sum-detail"><td colspan="7"><div class="pcs">' + r.list.map(pieceCard).join('') + '</div></td></tr>' : ''); }).join('') +
+      '</tbody><tfoot><tr><td colspan="2">Total</td><td class="n">' + tp + '</td><td class="n">' + (tw ? esc(gTxt(tw)) : '—') + '</td><td colspan="3"></td></tr></tfoot></table></div></div>';
   }).join('') + '</div>';
 }
+function toggleSum(tr){ const k = tr.dataset.key; if(openSum.has(k)) openSum.delete(k); else openSum.add(k); renderSum(); }
+$('sBody').addEventListener('click', e => { const tr = e.target.closest('.sum-row'); if(tr) toggleSum(tr); });
+$('sBody').addEventListener('keydown', e => { const tr = e.target.closest('.sum-row'); if(tr && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); toggleSum(tr); } });
 $('sStage').addEventListener('click', e => { const b = e.target.closest('[data-ss]'); if(b){ sumStage = b.dataset.ss; renderSum(); } });
 ['sKind', 'sMetal', 'sSupplier'].forEach(id => $(id).addEventListener('change', renderSum));
 $('sDl').onclick = () => {
   const rows = sumRows(sumList());
   const head = ['Metal', 'Item', 'Purity', 'Pieces', 'Total weight (g)', 'Items without weight', 'Sizes', 'Dealers', 'Earliest needed'];
-  NJ.writeXlsx('Natraj-consolidated-list-' + todayIso() + '.xlsx', 'Consolidated', [head, ...rows.map(r => [r.metal, r.item, r.purity, r.pieces, r.weight ? Number(r.weight.toFixed(3)) : '', r.noWeight || '', sizesTxt(r), [...r.dealers].sort().join(', '), r.by ? fmtDY(r.by) : ''])]);
+  const pieceHead = ['Metal', 'Item', 'Purity', 'Weight (g)', 'Size', 'Pieces', 'Budget (₹)', 'Needed by', 'Dealer', 'Stage', 'For', 'Notes', 'Added on'];
+  const pieces = rows.flatMap(r => r.list.map(d => [d.metal, d.category || 'Jewel', d.purity || '', d.weight_g == null ? '' : Number(d.weight_g), d.size || '', d.qty || 1,
+    d.budget == null ? '' : Number(d.budget), d.needed_by ? fmtDY(d.needed_by) : '', d.supplier || '', STAGE[d.status], KIND[d.kind] || '', d.notes || '', fmtDY(d.created_at)]));
+  NJ.writeXlsx('Natraj-consolidated-list-' + todayIso() + '.xlsx', 'Consolidated', [head, ...rows.map(r => [r.metal, r.item, purTxt(r), r.pieces, r.weight ? Number(r.weight.toFixed(3)) : '', r.noWeight || '', sizesTxt(r), [...r.dealers].sort().join(', '), r.by ? fmtDY(r.by) : '']),
+    [], ['Every piece'], pieceHead, ...pieces]);
   toast('Consolidated list downloaded');
 };
 $('sWa').onclick = () => {
@@ -522,7 +565,7 @@ $('sWa').onclick = () => {
   ['Gold', 'Silver', 'Diamond'].forEach(m => {
     const rs = rows.filter(r => r.metal === m); if(!rs.length) return;
     lines.push('', '*' + m + '*');
-    rs.forEach(r => lines.push('• ' + [r.item + (r.purity ? ' ' + r.purity : ''), r.pieces + (r.pieces === 1 ? ' pc' : ' pcs'), r.weight ? 'about ' + Number(r.weight.toFixed(3)) + ' g' : '', sizesTxt(r) && 'sizes ' + sizesTxt(r)].filter(Boolean).join(', ')));
+    rs.forEach(r => lines.push('• ' + [r.item + (purTxt(r) ? ' (' + purTxt(r) + ')' : ''), r.pieces + (r.pieces === 1 ? ' pc' : ' pcs'), r.weight ? 'about ' + Number(r.weight.toFixed(3)) + ' g' : '', sizesTxt(r) && 'sizes ' + sizesTxt(r)].filter(Boolean).join(', ')));
   });
   window.open('https://wa.me/?text=' + encodeURIComponent(lines.join('\n')), '_blank', 'noopener');
 };
