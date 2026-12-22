@@ -27,6 +27,16 @@
 .frow .input{height:42px}
 .search{flex:1 1 240px;max-width:420px}
 .bubble .n{font-weight:700;opacity:.75}
+.sum-group h3{margin:0 0 8px;font-size:1.05rem;color:var(--maroon)}
+.sum-group{display:grid;gap:4px}
+.sum-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:4px;background:var(--card)}
+.sum{width:100%;border-collapse:collapse;font-size:.92rem;min-width:560px}
+.sum th,.sum td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+.sum th{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);font-weight:700}
+.sum td.n,.sum th.n{text-align:right;font-variant-numeric:tabular-nums}
+.sum tr:last-child td{border-bottom:0}
+.sum tfoot td{font-weight:700;border-top:2px solid var(--line)}
+.sum .late{color:var(--err);font-weight:600}
 .count-line{font-size:.88rem;color:var(--muted);margin:0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 
 /* the cards */
@@ -124,6 +134,7 @@
     <div class="access" id="access"></div>
     <nav class="tabs" role="tablist">
       <button role="tab" data-tab="lib" aria-selected="true">To buy</button>
+      <button role="tab" data-tab="sum" aria-selected="false">Consolidated</button>
       <button role="tab" data-tab="add" aria-selected="false">Add</button>
     </nav>
   </div>
@@ -155,6 +166,28 @@
       <div class="count-line"><span id="countLine"></span><span class="bar" style="gap:8px"><button class="btn" id="dlList" hidden>Download buying list</button><button class="btn btn-wa" id="shareList" hidden>Send buying list on WhatsApp</button></span></div>
       <div class="grid" id="grid"><div class="loading">Loading…</div></div>
       <div class="more"><button class="btn" id="moreBtn" hidden>Show more</button></div>
+    </div>
+  </section>
+
+  <!-- THE CONSOLIDATED LIST: totals by item, metal and purity, without who each piece is for -->
+  <section id="tab-sum" hidden>
+    <div class="band"><div class="wrap">
+      <div class="heading"><span class="eyebrow">Consolidated list · no customer details</span><h2 id="sTitle">Consolidated list</h2></div>
+      <div class="filters">
+        <div class="bubbles" id="sStage" role="group" aria-label="Stage">
+          <button type="button" class="bubble" data-ss="open" aria-pressed="true">Needed</button>
+          <button type="button" class="bubble" data-ss="ordered" aria-pressed="false">Ordered</button>
+          <button type="button" class="bubble" data-ss="both" aria-pressed="false">Needed + ordered</button></div>
+        <div class="frow">
+          <select class="input" id="sKind" aria-label="Kind"><option value="">Everything</option><option value="enquiry">Customer enquiries</option><option value="restock">Restock</option><option value="rnd">R&amp;D suggestions</option></select>
+          <select class="input" id="sMetal" aria-label="Metal"><option value="">Any metal</option><option>Gold</option><option>Silver</option><option>Diamond</option></select>
+          <select class="input" id="sSupplier" aria-label="Supplier"></select>
+        </div>
+      </div>
+    </div></div>
+    <div class="wrap content" style="display:grid;gap:14px">
+      <div class="count-line"><span id="sCount"></span><span class="bar" style="gap:8px"><button class="btn" id="sDl">Download</button><button class="btn btn-wa" id="sWa">Send on WhatsApp</button></span></div>
+      <div id="sBody"></div>
     </div>
   </section>
 
@@ -293,17 +326,18 @@ async function shrink(file){
 }
 
 /* ---------- tabs and routes: #needed #ordered #arrived #done #dropped, #d=<id>, #add, #edit=<id> ---------- */
-document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { location.hash = b.dataset.tab === 'lib' ? '' : 'add'; }));
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { location.hash = b.dataset.tab === 'lib' ? '' : b.dataset.tab === 'sum' ? 'consolidated' : 'add'; }));
 function show(name){
   curTab = name;
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === (name === 'one' ? 'lib' : name === 'add' && editing ? 'lib' : name)));
-  ['lib', 'one', 'add'].forEach(t => $('tab-' + t).hidden = t !== name);
+  ['lib', 'sum', 'one', 'add'].forEach(t => $('tab-' + t).hidden = t !== name);
   window.scrollTo(0, 0);
 }
 async function route(){
   const h = decodeURIComponent(location.hash.slice(1));
   if(h.startsWith('d=')) return openItem(h.slice(2));
   if(h === 'add') return openForm(null);
+  if(h === 'consolidated'){ show('sum'); return renderSum(); }
   if(h.startsWith('edit=')) return openForm(items.find(d => d.id === h.slice(5)) || null);
   stageF = Object.keys(HASH).find(k => HASH[k] === h) || 'active';
   show('lib'); renderGrid();
@@ -430,6 +464,68 @@ function printList(list, who){
   const imgs = [...f.contentDocument.images];
   Promise.all(imgs.map(im => im.complete ? 0 : new Promise(res => { im.onload = im.onerror = res; }))).then(go);
 }
+
+/* ---------- the consolidated list: like pieces added together (item, metal, purity), no customer details ---------- */
+let sumStage = 'open';
+function sumList(){
+  const kind = $('sKind').value, metal = $('sMetal').value, sup = $('sSupplier').value;
+  const st = sumStage === 'both' ? ['open', 'ordered'] : [sumStage];
+  return items.filter(d => st.includes(d.status) && (!kind || d.kind === kind) && (!metal || d.metal === metal) && (!sup || (sup === '-' ? !d.supplier : d.supplier === sup)));
+}
+function sumRows(list){
+  const g = {};
+  list.forEach(d => {
+    const k = [d.metal, d.category || 'Jewel', d.purity || ''].join('|');
+    const r = g[k] = g[k] || {metal: d.metal, item: d.category || 'Jewel', purity: d.purity || '', entries: 0, pieces: 0, weight: 0, noWeight: 0, sizes: {}, dealers: new Set(), by: ''};
+    const q = d.qty || 1;
+    r.entries++; r.pieces += q;
+    if(d.weight_g == null) r.noWeight++; else r.weight += Number(d.weight_g);
+    if(d.size) r.sizes[d.size] = (r.sizes[d.size] || 0) + q;
+    if(d.supplier) r.dealers.add(d.supplier);
+    if(d.needed_by && (!r.by || d.needed_by < r.by)) r.by = d.needed_by;
+  });
+  const order = ['Gold', 'Silver', 'Diamond'];
+  return Object.values(g).sort((a, b) => order.indexOf(a.metal) - order.indexOf(b.metal) || CATS.indexOf(a.item) - CATS.indexOf(b.item) || a.purity.localeCompare(b.purity));
+}
+const sizesTxt = r => Object.entries(r.sizes).sort((a, b) => a[0].localeCompare(b[0], undefined, {numeric: true})).map(([s, n]) => n > 1 ? s + ' ×' + n : s).join(', ');
+const wTxt = r => (r.weight ? Number(r.weight.toFixed(3)).toLocaleString('en-IN', {maximumFractionDigits: 3}) + ' g' : '') + (r.noWeight ? (r.weight ? ' + ' : '') + r.noWeight + ' without weight' : '');
+function renderSum(){
+  const sups = [...new Set(items.map(d => d.supplier).filter(Boolean))].sort(), keep = $('sSupplier').value;
+  $('sSupplier').innerHTML = '<option value="">Any supplier</option>' + sups.map(s => '<option>' + esc(s) + '</option>').join('') + '<option value="-">No supplier yet</option>';
+  if(sups.includes(keep) || keep === '-') $('sSupplier').value = keep;
+  document.querySelectorAll('#sStage [data-ss]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ss === sumStage));
+  const rows = sumRows(sumList()), pieces = rows.reduce((t, r) => t + r.pieces, 0);
+  $('sTitle').textContent = pieces ? pieces + (pieces === 1 ? ' piece' : ' pieces') + ' in ' + rows.length + (rows.length === 1 ? ' line' : ' lines') : 'Nothing here';
+  $('sCount').textContent = rows.length ? 'Like pieces are added together: the same item, metal and purity on one line.' : '';
+  $('sDl').hidden = $('sWa').hidden = !rows.length;
+  if(!rows.length){ $('sBody').innerHTML = '<div class="empty"><h3>Nothing here</h3><p>Try another stage or fewer filters.</p></div>'; return; }
+  const today = todayIso();
+  $('sBody').innerHTML = '<div style="display:grid;gap:22px">' + ['Gold', 'Silver', 'Diamond'].map(m => {
+    const rs = rows.filter(r => r.metal === m); if(!rs.length) return '';
+    const tp = rs.reduce((t, r) => t + r.pieces, 0), tw = rs.reduce((t, r) => t + r.weight, 0);
+    return '<div class="sum-group"><h3>' + m + ' · ' + tp + (tp === 1 ? ' piece' : ' pieces') + '</h3><div class="sum-wrap"><table class="sum"><thead><tr><th>Item</th><th>Purity</th><th class="n">Pieces</th><th class="n">Total weight</th><th>Sizes</th><th>Dealers</th><th>Earliest needed</th></tr></thead><tbody>' +
+      rs.map(r => '<tr><td><b>' + esc(r.item) + '</b></td><td>' + esc(r.purity || '—') + '</td><td class="n">' + r.pieces + '</td><td class="n">' + esc(wTxt(r) || '—') + '</td><td>' + esc(sizesTxt(r) || '—') + '</td><td>' + esc([...r.dealers].sort().join(', ') || '—') + '</td><td' + (r.by && r.by < today ? ' class="late"' : '') + '>' + esc(r.by ? fmtD(r.by) : '—') + '</td></tr>').join('') +
+      '</tbody><tfoot><tr><td colspan="2">Total</td><td class="n">' + tp + '</td><td class="n">' + (tw ? esc(Number(tw.toFixed(3)).toLocaleString('en-IN', {maximumFractionDigits: 3}) + ' g') : '—') + '</td><td colspan="3"></td></tr></tfoot></table></div></div>';
+  }).join('') + '</div>';
+}
+$('sStage').addEventListener('click', e => { const b = e.target.closest('[data-ss]'); if(b){ sumStage = b.dataset.ss; renderSum(); } });
+['sKind', 'sMetal', 'sSupplier'].forEach(id => $(id).addEventListener('change', renderSum));
+$('sDl').onclick = () => {
+  const rows = sumRows(sumList());
+  const head = ['Metal', 'Item', 'Purity', 'Pieces', 'Total weight (g)', 'Items without weight', 'Sizes', 'Dealers', 'Earliest needed'];
+  NJ.writeXlsx('Natraj-consolidated-list-' + todayIso() + '.xlsx', 'Consolidated', [head, ...rows.map(r => [r.metal, r.item, r.purity, r.pieces, r.weight ? Number(r.weight.toFixed(3)) : '', r.noWeight || '', sizesTxt(r), [...r.dealers].sort().join(', '), r.by ? fmtDY(r.by) : ''])]);
+  toast('Consolidated list downloaded');
+};
+$('sWa').onclick = () => {
+  const rows = sumRows(sumList()), sup = $('sSupplier').value;
+  const lines = ['Natraj Jewels, Tiruppur: consolidated list' + (sup && sup !== '-' ? ' (' + sup + ')' : '') + ':'];
+  ['Gold', 'Silver', 'Diamond'].forEach(m => {
+    const rs = rows.filter(r => r.metal === m); if(!rs.length) return;
+    lines.push('', '*' + m + '*');
+    rs.forEach(r => lines.push('• ' + [r.item + (r.purity ? ' ' + r.purity : ''), r.pieces + (r.pieces === 1 ? ' pc' : ' pcs'), r.weight ? 'about ' + Number(r.weight.toFixed(3)) + ' g' : '', sizesTxt(r) && 'sizes ' + sizesTxt(r)].filter(Boolean).join(', ')));
+  });
+  window.open('https://wa.me/?text=' + encodeURIComponent(lines.join('\n')), '_blank', 'noopener');
+};
 
 /* ---------- one item ---------- */
 async function openItem(id){
@@ -682,8 +778,8 @@ $('df').addEventListener('submit', async e => {
 });
 
 document.addEventListener('visibilitychange', () => {
-  if(document.visibilityState === 'visible' && NJ.me && NJ.canUse('designs') && curTab === 'lib' && !document.querySelector('dialog[open]'))
-    loadAll().then(renderGrid).catch(e => toast(e.message));
+  if(document.visibilityState === 'visible' && NJ.me && NJ.canUse('designs') && ['lib', 'sum'].includes(curTab) && !document.querySelector('dialog[open]'))
+    loadAll().then(() => curTab === 'sum' ? renderSum() : renderGrid()).catch(e => toast(e.message));
 });
 
 NJ.start({onReady: async me => {
