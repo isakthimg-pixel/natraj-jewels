@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#3B2420">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<title>Bills · Natraj Jewels</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Serif+Tamil:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="../shared/natraj.css">
+<style>
+.signed-out main{display:none!important}
+.signin-msg{display:none}
+.signed-out .signin-msg{display:block}
+.no-access main{display:none!important}
+.no-access-msg{display:none}
+.no-access .no-access-msg{display:block}
+.not-owner .owner-only{display:none!important}
+
+.rates3{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:6px}
+.rates3 div{display:grid;gap:2px}
+.rates3 span{font:600 .7rem/1.2 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+.rates3 b{font:700 1.5rem/1.1 var(--display);font-variant-numeric:lining-nums tabular-nums;color:var(--ink)}
+.rates3 b small{font:500 .78rem var(--body);color:var(--muted)}
+.ratenote{font-size:.82rem;color:var(--muted);margin:6px 0 0}
+
+/* the bill form */
+.bf{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;align-items:start}
+@media (max-width:900px){.bf{grid-template-columns:1fr}}
+.bf > *{min-width:0}
+.cust{display:grid;grid-template-columns:1.3fr 1fr .9fr;gap:12px}
+.cust .wide{grid-column:1/-1}
+@media (max-width:640px){.cust{grid-template-columns:1fr}}
+.cust textarea{min-height:64px;resize:vertical}
+.sect{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:4px 0 -4px}
+.sect h3{margin:0;font-size:1.1rem}
+.sect small{color:var(--muted);font-size:.82rem}
+.brow{border:1px solid var(--line);border-radius:4px;background:var(--card);padding:12px 14px;display:grid;gap:8px}
+.brow .rhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.brow .rhead b{font:600 .72rem/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+.r1{display:grid;gap:10px;grid-template-columns:1fr 2fr 1.1fr .6fr}
+.r2{display:grid;gap:10px;grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:640px){.r1,.r2{grid-template-columns:1fr 1fr}}
+.brow label{font-size:.75rem;min-width:0}
+.brow .input{width:100%;min-width:0;box-sizing:border-box;min-height:40px;padding:8px 10px}
+.brow .input.auto{color:var(--muted)}
+.calc{font-size:.84rem;color:var(--muted);font-variant-numeric:tabular-nums;background:var(--paper);border-radius:3px;padding:7px 10px}
+.calc b{color:var(--ink)}
+.rows{display:grid;gap:10px}
+.fit{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.fit label{flex:1 1 200px}
+.sum{position:sticky;top:12px;display:grid;gap:10px}
+.sum .line{display:flex;justify-content:space-between;gap:10px;font-size:.92rem;font-variant-numeric:tabular-nums}
+.sum .line.big{font:700 1.35rem/1.2 var(--display);color:var(--maroon);border-top:1px solid var(--line);padding-top:10px}
+.sum .line span{color:var(--muted)}
+.sum .words{font-size:.82rem;color:var(--muted);font-style:italic}
+.sum .actions{display:grid;gap:8px}
+.sum .actions .btn{width:100%}
+.saved{font-size:.88rem;color:var(--p);font-weight:600}
+.cancelled{font-size:.88rem;color:var(--err);font-weight:700}
+.prnline{margin:-2px 0 2px;font-size:.8rem;color:var(--muted);text-align:center}
+.prnline button{font-size:.8rem}
+
+/* list */
+.search{flex:1 1 240px;max-width:420px;height:42px}
+.erow{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:4px 14px;padding:13px 18px;align-items:center;cursor:pointer;background:none;border:0;border-top:1px solid var(--line);width:100%;text-align:left;font:inherit;color:inherit}
+.erow:first-child{border-top:0}
+.erow:hover{background:var(--paper)}
+.erow .no{font:700 .98rem/1.1 var(--display);color:var(--maroon);overflow-wrap:anywhere}
+.erow .t{font-weight:600;color:var(--ink)}
+.erow .s{font-size:.84rem;color:var(--muted);margin-top:2px}
+.erow .amt{text-align:right;font:700 1.05rem/1.2 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.erow .amt small{display:block;font:500 .75rem var(--body);color:var(--muted)}
+.erow.x .t,.erow.x .amt{text-decoration:line-through;color:var(--muted)}
+.more{padding:14px 18px;color:var(--muted);font-size:.88rem}
+@media (max-width:560px){.erow{grid-template-columns:90px minmax(0,1fr) auto}}
+
+/* ---------- the printed bill (page): the shop's bill paper, with or without its printed top and bottom ---------- */
+.billpage{position:relative;background:#fff;color:#111;overflow:hidden;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.billpage .data{position:absolute;font:600 var(--bs,10pt)/1.32 Arial,"Helvetica Neue",Helvetica,"Liberation Sans",sans-serif}
+.billpage .serif{font-family:"Times New Roman",Times,"Liberation Serif",serif;font-weight:700}
+.billpage .btop{display:flex;justify-content:space-between;gap:4mm;align-items:flex-start}
+.billpage .btop .l{white-space:pre-line;max-width:60%}
+.billpage .btop .r{text-align:right}
+.billpage .ttl{text-align:center;font-weight:800;letter-spacing:.03em;margin:2.5mm 0 0}
+.billpage table{width:100%;border-collapse:collapse}
+.billpage th{font-style:italic;font-weight:800;text-align:left;padding:.6mm 1mm;border-top:.5mm solid #111;border-bottom:.35mm solid #111}
+.billpage td{padding:.4mm 1mm;vertical-align:top}
+.billpage .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.billpage tr.tot td{font-weight:800;border-top:.35mm solid #111;border-bottom:.35mm solid #111}
+.billpage .gst{width:46%;margin-left:auto}
+.billpage .gst td{padding:.3mm 1mm}
+.billpage .gst tr.grand td{font-style:italic;font-weight:800;font-size:1.1em;border-top:.35mm solid #111;border-bottom:.35mm solid #111}
+.billpage .exh{font-style:italic;font-weight:800;margin:3mm 0 .6mm 8mm}
+.billpage .ex td{border-top:0}
+.billpage .ex tr:first-child td{border-top:.35mm solid #111}
+.billpage .words{font-style:italic;font-weight:800;margin-top:3mm;padding-left:8mm}
+.billpage .x{position:absolute;inset:0;display:grid;place-items:center;font:900 28pt Arial,sans-serif;color:rgba(179,38,30,.35);transform:rotate(-18deg);pointer-events:none}
+/* plain paper: the printed top and bottom drawn too */
+.billpage .frame{position:absolute;border:.5mm solid #2E3A8C}
+.billpage .head{position:absolute;left:0;right:0;text-align:center;font-family:"Noto Serif Tamil","Latha","Nirmala UI",serif;color:#2E3A8C}
+.billpage .head .om{font-size:7pt}
+.billpage .head .nm{font-size:19pt;font-weight:800;color:#B3261E;line-height:1.2}
+.billpage .head .ad{font-size:7.5pt;line-height:1.4}
+.billpage .head .ad b{font-family:Arial,sans-serif}
+.billpage .rule{position:absolute;border-top:.5mm solid #2E3A8C}
+.billpage .foot{position:absolute;display:grid;grid-template-columns:28% 1fr 26%;border-top:.5mm solid #2E3A8C}
+.billpage .foot div{padding:2mm;text-align:center;font:600 9pt Arial,sans-serif;color:#B3261E}
+.billpage .foot div + div{border-left:.5mm solid #2E3A8C}
+.billpage .foot .g{color:#1E2A6E;font-size:11pt;font-weight:800}
+.billpage .foot .g span{display:block;font:700 10pt "Noto Serif Tamil","Latha",serif;color:#B3261E;margin-top:1mm}
+.billpage .foot b{font-family:"Times New Roman",serif}
+
+/* ---------- the thermal receipt (80 mm) ---------- */
+.slip{width:72mm;background:#fff;color:#000;font:700 13px/1.45 Arial,"Helvetica Neue",Helvetica,"Liberation Sans",sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:4mm 3mm;box-shadow:0 2px 14px rgba(0,0,0,.12)}
+.slip .c{text-align:center}
+.slip .ttl{font-weight:900;font-size:16px;margin:2px 0 4px;letter-spacing:.04em}
+.slip .hr{border-top:2px dashed #000;margin:6px 0}
+.slip table{width:100%;border-collapse:collapse}
+.slip td{padding:0;vertical-align:top}
+.slip td.r{text-align:right;white-space:nowrap}
+.slip .it{margin:5px 0}
+.slip .final td{font-weight:900;font-size:17px}
+
+.prevwrap{overflow:auto;max-height:70vh;background:var(--paper);padding:10px;border-radius:4px}
+.prevwrap .billpage{box-shadow:0 2px 14px rgba(0,0,0,.15);transform-origin:top left}
+#printHost{display:none}
+@media print{
+  body *{visibility:hidden}
+  #printHost{display:block;position:absolute;left:0;top:0}
+  #printHost,#printHost *{visibility:visible}
+  #printHost .slip{box-shadow:none;width:74mm;padding:0}
+  .toast,.notebar{display:none!important}
+}
+</style>
+<style id="pageRule"></style>
+</head>
+<body class="signed-out not-owner">
+
+<header class="top">
+  <div class="wrap">
+    <span class="brand"><img src="../img/logo-cream.png" alt="Natraj Jewels: Gold, Silver, Diamond"></span>
+    <div class="title">
+      <h1>Bills</h1>
+    </div>
+    <div class="access" id="access"></div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-go="./" aria-selected="false">New estimate</button>
+      <button role="tab" data-go="./#list" aria-selected="false">Estimates</button>
+      <button role="tab" data-go="./#days" aria-selected="false">By day</button>
+      <button role="tab" data-tab="new" aria-selected="true">New bill</button>
+      <button role="tab" data-tab="list" aria-selected="false">Bills</button>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap content signin-msg"><div class="form panel signin"><h3>Sign in</h3><p>Sign in to make a bill.</p><div class="bar"><button class="btn btn-maroon" data-nj-in>Sign in</button></div></div></div>
+<div class="wrap content no-access-msg"><div class="form panel"><h3>No access</h3><p>Ask the owner to switch on Estimates for you in People &amp; settings.</p></div></div>
+
+<main>
+  <!-- NEW BILL -->
+  <section id="tab-new">
+    <div class="band"><div class="wrap">
+      <div class="heading"><span class="eyebrow" id="nEyebrow">Today’s rate</span><h2 id="nTitle">New bill</h2></div>
+      <div class="rates3" id="rates"></div>
+      <p class="ratenote" id="rateNote"></p>
+    </div></div>
+    <div class="wrap content bf">
+      <div style="display:grid;gap:16px">
+        <div class="form panel" style="gap:12px">
+          <div class="cust">
+            <label>Customer name<input class="input" id="bName" maxlength="80" placeholder="Mr./Ms."></label>
+            <label>Mobile number<input class="input" id="bPhone" type="tel" inputmode="numeric" maxlength="16" placeholder="10 digits"></label>
+            <label>Bill date<input class="input" id="bDate" type="date"></label>
+            <label class="wide">Address<textarea class="input" id="bAddr" maxlength="300" rows="2" placeholder="Door no, street, area, town"></textarea></label>
+          </div>
+          <p class="err" id="bPhoneErr" role="alert"></p>
+        </div>
+
+        <div class="sect"><h3>Items</h3><small>Amount is net weight × today’s rate unless you type it.</small></div>
+        <div class="rows" id="items"></div>
+        <div class="bar"><button class="btn" type="button" id="addItem">+ Add another item</button></div>
+
+        <div class="sect"><h3>Old gold / silver exchange</h3><small>Leave empty if none.</small></div>
+        <div class="rows" id="exch"></div>
+        <div class="bar"><button class="btn" type="button" id="addEx">+ Add old gold or silver</button></div>
+
+        <div class="form panel" style="gap:10px">
+          <h3 style="margin:0;font-size:1.05rem">Fit to a final amount</h3>
+          <p style="margin:0;font-size:.86rem;color:var(--muted)">If the customer has agreed a total (with GST), type it and the item amounts are worked back from it.</p>
+          <div class="fit"><label>Bill total with GST ₹<input class="input" id="fitTo" inputmode="decimal" maxlength="12" placeholder="e.g. 8960"></label><button class="btn" type="button" id="fitGo">Work the amounts back</button></div>
+        </div>
+      </div>
+      <aside class="form panel sum">
+        <h3 style="font-size:1.3rem" id="sumTitle">Bill</h3>
+        <div id="sumLines"></div>
+        <label style="font-size:.8rem">Paid by<select class="input" id="bMode"><option value="CASH">Cash</option><option value="UPI">UPI</option><option value="CARD">Card</option><option value="BANK">Bank transfer</option></select></label>
+        <p class="err" id="bErr" role="alert"></p>
+        <p class="saved" id="bSaved" hidden></p>
+        <p class="cancelled" id="bCancelled" hidden>This bill is cancelled.</p>
+        <div class="actions">
+          <button class="btn btn-maroon" type="button" id="bPrint">Save and print</button>
+          <p class="prnline" id="prnLine"></p>
+          <button class="btn" type="button" id="bPreview">See the bill</button>
+          <button class="btn" type="button" id="bNew">Start a new bill</button>
+          <button class="btn owner-only" type="button" id="bCancel" hidden>Cancel this bill</button>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- BILLS -->
+  <section id="tab-list" hidden>
+    <div class="band"><div class="wrap">
+      <div class="heading"><span class="eyebrow">History</span><h2 id="lTitle">Bills</h2></div>
+      <div class="bar">
+        <input class="input search" id="q" type="search" placeholder="Search bill no, name, phone or item" aria-label="Search bills" autocomplete="off">
+        <button class="btn owner-only" type="button" id="setBtn">Bill numbers, GSTIN &amp; HSN</button>
+      </div>
+    </div></div>
+    <div class="wrap content">
+      <div class="ledger" id="bList"><div class="loading">Loading…</div></div>
+    </div>
+  </section>
+</main>
+
+<div id="printHost"></div>
+
+<footer>
+  <div class="wrap">
+    <img src="../img/logo-cream.png" alt="Natraj Jewels">
+    <span>Bills · 24, Eswaran Kovil St, Tiruppur 641604</span>
+    <span>© <span id="year">2026</span> Natraj Jewels</span>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
+<script src="../shared/natraj.js"></script>
+<script>
+(function(){
+'use strict';
+/* Bills: the shop's sales invoice, filled in and printed on the bill paper.
+   A line's taxable amount (TaxAmt) = Amount + V.A; Amount is net weight × the day's rate unless typed.
+   SGST and CGST are 1.5% each of the taxable total, cut to the paisa (as the shop's bills are).
+   TOTAL Rs. = taxable + both; the bill is rounded to the rupee (ROUND OFF); old gold or silver taken in exchange
+   is taken off, and the rest is what was received. Numbers come from the database (prefix/number, exchange number). */
+const {sb, esc, must, toast, dialog} = NJ;
+const $ = id => document.getElementById(id);
+const METALS = [['22k', 'Gold 22K', 'gold_22k'], ['18k', 'Gold 18K', 'gold_18k'], ['silver', 'Silver', 'silver']];
+const EX_METALS = [['old_gold', 'Old gold', 'gold_22k'], ['old_silver', 'Old silver', 'silver']];
+const MODES = {CASH: 'CASH', UPI: 'UPI', CARD: 'CARD', BANK: 'BANK'};
+let rate = null, set = {}, items = [], exch = [], cur = null, dirty = false, list = [], curTab = 'new', fromEst = null;
+
+const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
+const r3 = n => Math.round((n + Number.EPSILON) * 1000) / 1000;
+const cut2 = n => Math.floor(n * 100 + 1e-6) / 100;
+const num = v => { const n = Number(String(v == null ? '' : v).replace(/[,\s₹]/g, '')); return isFinite(n) ? n : 0; };
+const inr = n => '₹' + Number(n).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const f2 = n => Number(n).toFixed(2);
+const f3 = n => Number(n).toFixed(3);
+const digits = s => String(s || '').replace(/\D/g, '');
+const tenDigits = v => { let d = digits(v); if(d.length === 12 && d.startsWith('91')) d = d.slice(2); else if(d.length === 11 && d[0] === '0') d = d.slice(1); return d; };
+const todayIso = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const dmy = iso => iso ? iso.slice(8, 10) + '-' + iso.slice(5, 7) + '-' + iso.slice(0, 4) : '';
+const HSN_DEFAULT = {'22k': '71131910', '18k': '71131910', silver: '71140000', old_gold: '71081300', old_silver: '71060000'};
+const hsnOf = m => String((set.bill_hsn || {})[m] || HSN_DEFAULT[m] || '');
+const ratesNow = () => rate ? {gold_22k: rate.gold_22k, gold_18k: rate.gold_18k, silver: rate.silver} : {};
+const billRates = () => cur ? {gold_22k: cur.gold_rate, gold_18k: cur.gold18_rate, silver: cur.silver_rate} : fromEst ? fromEst.rates : ratesNow();
+const rateOf = (m, rs) => { const x = [...METALS, ...EX_METALS].find(z => z[0] === m); const v = rs && x ? rs[x[2]] : null; return v == null ? null : Number(v); };
+const descOf = m => ({'22k': 'GOLD', '18k': 'GOLD 18K', silver: 'SILVER', old_gold: 'OLD GOLD', old_silver: 'OLD SILVER'})[m] || '';
+const newItem = () => ({metal: '22k', desc: '', hsn: hsnOf('22k'), pcs: 1, gross: '', net: '', netSet: false, amount: '', amtSet: false, va: ''});
+const newEx = () => ({metal: 'old_gold', desc: 'OLD GOLD', hsn: hsnOf('old_gold'), gross: '', net: '', netSet: false, rate: '', rateSet: false, amount: '', amtSet: false});
+
+/* ---------- the sums ---------- */
+function lineOf(it, rs){
+  const gross = r3(num(it.gross)), net = r3(it.netSet ? num(it.net) : gross), rt = rateOf(it.metal, rs);
+  const amount = it.amtSet ? r2(num(it.amount)) : rt == null ? 0 : r2(net * rt), va = r2(num(it.va));
+  return {gross, net, rate: rt, amount, va, tax: r2(amount + va)};
+}
+function exOf(x, rs){
+  const gross = r3(num(x.gross)), net = r3(x.netSet ? num(x.net) : gross);
+  const rt = x.rateSet ? num(x.rate) : rateOf(x.metal, rs), amount = x.amtSet ? r2(num(x.amount)) : rt == null ? 0 : r2(net * rt);
+  return {gross, net, rate: rt, amount};
+}
+function sums(its, exs){
+  const ls = its.map(l => l), taxable = r2(ls.reduce((a, l) => a + l.tax, 0));
+  const half = cut2(taxable * 0.015), total = r2(taxable + 2 * half), billTotal = Math.round(total), roundOff = r2(billTotal - total);
+  const exTotal = r2(exs.reduce((a, x) => a + x.amount, 0));
+  return {taxable, sgst: half, cgst: half, total, billTotal, roundOff, exTotal, received: r2(billTotal - exTotal),
+    gross: r3(ls.reduce((a, l) => a + l.gross, 0)), net: r3(ls.reduce((a, l) => a + l.net, 0)), exGross: r3(exs.reduce((a, x) => a + x.gross, 0)), exNet: r3(exs.reduce((a, x) => a + x.net, 0))};
+}
+// rupees in words, the Indian way (lakh, crore)
+function words(n){
+  n = Math.round(Math.abs(n));
+  if(!n) return 'Zero';
+  const a = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+  const b = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+  const two = x => x < 20 ? a[x] : b[Math.floor(x / 10)] + (x % 10 ? ' ' + a[x % 10] : '');
+  const three = x => x >= 100 ? a[Math.floor(x / 100)] + ' Hundred' + (x % 100 ? ' ' + two(x % 100) : '') : two(x);
+  const cr = Math.floor(n / 1e7), lk = Math.floor(n / 1e5) % 100, th = Math.floor(n / 1000) % 100, rest = n % 1000;
+  return [cr ? words(cr) + ' Crore' : '', lk ? two(lk) + ' Lakh' : '', th ? two(th) + ' Thousand' : '', rest ? three(rest) : ''].filter(Boolean).join(' ');
+}
+const filledIt = it => num(it.gross) > 0 || (it.amtSet && num(it.amount) > 0);
+const filledEx = x => num(x.gross) > 0 || (x.amtSet && num(x.amount) > 0);
+
+/* ---------- rates and settings ---------- */
+async function loadBase(){
+  rate = (must(await sb.from('rates').select('*').order('set_at', {ascending: false}).limit(1)) || [])[0] || null;
+  set = (await sb.from('settings').select('bill_prefix, bill_start, exchange_start, gstin, bill_hsn').eq('id', 1).maybeSingle()).data || {};
+}
+function renderRate(){
+  const rs = billRates();
+  $('rates').innerHTML = METALS.map(([k, l, f]) => '<div><span>' + l + '</span><b>' + (rs[f] != null ? esc(inr(rs[f]).replace('.00', '')) + '<small>/g</small>' : '–') + '</b></div>').join('');
+  $('rateNote').textContent = cur ? 'The rates on bill ' + cur.bill_no + '.' : fromEst ? 'The rates on estimate ' + fromEst.est_no + '.' :
+    rate ? 'From the Rates app: set by ' + (rate.set_by_name || 'someone') + ', ' + new Date(rate.set_at).toLocaleString('en-IN', {day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'}) + '.' : 'No rate yet. Enter today’s rate in the Rates app first.';
+}
+
+/* ---------- the form ---------- */
+const opt = (list, v, rs) => list.map(([k, l]) => '<option value="' + k + '"' + (k === v ? ' selected' : '') + '>' + l + '</option>').join('');
+function renderItems(){
+  const rs = billRates();
+  $('items').innerHTML = items.map((it, i) => {
+    const c = lineOf(it, rs);
+    return '<div class="brow" data-i="' + i + '"><div class="rhead"><b>Item ' + (i + 1) + '</b>' + (items.length > 1 ? '<button type="button" class="linkish" data-del="' + i + '">Remove</button>' : '') + '</div>' +
+      '<div class="r1"><label>Metal<select class="input" data-f="metal">' + opt(METALS, it.metal) + '</select></label>' +
+      '<label>Description<input class="input" data-f="desc" maxlength="40" value="' + esc(it.desc) + '" placeholder="e.g. ' + (it.metal === 'silver' ? 'S-KOLUSU' : 'G-CHAIN') + '"></label>' +
+      '<label>HSN<input class="input" data-f="hsn" inputmode="numeric" maxlength="10" value="' + esc(it.hsn) + '"></label>' +
+      '<label>Pcs<input class="input" data-f="pcs" inputmode="numeric" maxlength="3" value="' + esc(it.pcs) + '"></label></div>' +
+      '<div class="r2"><label>Grs.Wt (g)<input class="input" data-f="gross" inputmode="decimal" maxlength="9" value="' + esc(it.gross) + '" placeholder="0.000"></label>' +
+      '<label>Net.Wt (g)<input class="input' + (it.netSet ? '' : ' auto') + '" data-f="net" inputmode="decimal" maxlength="9" value="' + esc(it.netSet ? it.net : (c.gross ? f3(c.net) : '')) + '" placeholder="same as gross"></label>' +
+      '<label>Amount ₹<input class="input' + (it.amtSet ? '' : ' auto') + '" data-f="amount" inputmode="decimal" maxlength="12" value="' + esc(it.amtSet ? it.amount : (c.amount ? f2(c.amount) : '')) + '" placeholder="net × rate"></label>' +
+      '<label>V.A ₹<input class="input" data-f="va" inputmode="decimal" maxlength="10" value="' + esc(it.va) + '" placeholder="0"></label></div>' +
+      '<div class="calc" data-calc="' + i + '">' + itCalc(it, c) + '</div></div>';
+  }).join('');
+  renderSum();
+}
+const itCalc = (it, c) => (!c.gross && !c.amount ? 'Type the gross weight.' : c.rate == null && !it.amtSet ? 'No rate for this metal: type the amount.' :
+  'Net <b>' + f3(c.net) + ' g</b>' + (it.amtSet ? ' · amount typed' : c.rate != null ? ' × ' + esc(inr(c.rate)) : '') + (c.va ? ' · V.A ' + esc(inr(c.va)) : '') + ' · TaxAmt <b>' + esc(inr(c.tax)) + '</b>') +
+  (it.amtSet ? ' · <button type="button" class="linkish" data-reamt>work it out again</button>' : '');
+function renderEx(){
+  const rs = billRates();
+  $('exch').innerHTML = exch.map((x, i) => {
+    const c = exOf(x, rs);
+    return '<div class="brow" data-x="' + i + '"><div class="rhead"><b>Old ' + (i + 1) + '</b><button type="button" class="linkish" data-xdel="' + i + '">Remove</button></div>' +
+      '<div class="r1"><label>Metal<select class="input" data-g="metal">' + opt(EX_METALS, x.metal) + '</select></label>' +
+      '<label>Description<input class="input" data-g="desc" maxlength="40" value="' + esc(x.desc) + '" placeholder="e.g. BETEN OLD SILVER"></label>' +
+      '<label>HSN<input class="input" data-g="hsn" inputmode="numeric" maxlength="10" value="' + esc(x.hsn) + '"></label>' +
+      '<label>Rate ₹/g<input class="input' + (x.rateSet ? '' : ' auto') + '" data-g="rate" inputmode="decimal" maxlength="10" value="' + esc(x.rateSet ? x.rate : (c.rate != null ? f2(c.rate) : '')) + '"></label></div>' +
+      '<div class="r2"><label>Grs.Wt (g)<input class="input" data-g="gross" inputmode="decimal" maxlength="9" value="' + esc(x.gross) + '" placeholder="0.000"></label>' +
+      '<label>Net.Wt (g)<input class="input' + (x.netSet ? '' : ' auto') + '" data-g="net" inputmode="decimal" maxlength="9" value="' + esc(x.netSet ? x.net : (c.gross ? f3(c.net) : '')) + '" placeholder="same as gross"></label>' +
+      '<label>Amount ₹<input class="input' + (x.amtSet ? '' : ' auto') + '" data-g="amount" inputmode="decimal" maxlength="12" value="' + esc(x.amtSet ? x.amount : (c.amount ? f2(c.amount) : '')) + '" placeholder="net × rate"></label><span></span></div>' +
+      '<div class="calc" data-xcalc="' + i + '">' + (c.gross || c.amount ? 'Net <b>' + f3(c.net) + ' g</b> @ ' + esc(inr(c.rate || 0)) + ' · <b>' + esc(inr(c.amount)) + '</b>' : 'Type the weight.') + '</div></div>';
+  }).join('');
+  renderSum();
+}
+function current(){
+  const rs = billRates();
+  const its = items.filter(filledIt), exs = exch.filter(filledEx);
+  return {its, exs, ls: its.map(it => lineOf(it, rs)), xs: exs.map(x => exOf(x, rs))};
+}
+function renderSum(){
+  const {ls, xs} = current(), t = sums(ls, xs);
+  const L = (a, b, cls) => '<div class="line' + (cls ? ' ' + cls : '') + '"><span>' + a + '</span><b>' + esc(b) + '</b></div>';
+  $('sumLines').innerHTML = L('Grs.Wt · Net.Wt', f3(t.gross) + ' · ' + f3(t.net) + ' g') + L('Taxable amount', inr(t.taxable)) + L('SGST @1.5%', inr(t.sgst)) + L('CGST @1.5%', inr(t.cgst)) +
+    L('TOTAL Rs.', inr(t.total)) + (xs.length ? L('Exchange (' + f3(t.exNet) + ' g)', '− ' + inr(t.exTotal)) : '') + L('Round off', (t.roundOff >= 0 ? '' : '− ') + f2(Math.abs(t.roundOff))) +
+    '<div class="line big"><span style="color:inherit">' + (t.received < 0 ? 'Pay the customer' : MODES[$('bMode').value] + ' received') + '</span><b>' + esc(inr(Math.abs(t.received))) + '</b></div>' +
+    '<div class="words">[Rupees ' + esc(words(t.billTotal)) + ' Only]</div>';
+  $('bSaved').hidden = !cur;
+  if(cur) $('bSaved').textContent = dirty ? 'Changed since saving. Print to save the change to bill ' + cur.bill_no + '.' : '✓ Saved as bill ' + cur.bill_no + (cur.exchange_no ? ' · exchange no ' + cur.exchange_no : '') + '.';
+  $('bCancelled').hidden = !(cur && cur.cancelled);
+  $('bCancel').hidden = !cur; $('bCancel').textContent = cur && cur.cancelled ? 'Restore this bill' : 'Cancel this bill';
+  $('nTitle').textContent = cur ? 'Bill ' + cur.bill_no : fromEst ? 'Bill from estimate ' + fromEst.est_no : 'New bill';
+  $('nEyebrow').textContent = cur ? 'Made ' + new Date(cur.made_at).toLocaleString('en-IN', {day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'}) + (cur.created_by_name ? ' by ' + cur.created_by_name : '') : 'Today’s rate';
+}
+// typing in a line: amounts follow the weights until typed over
+function onInput(box, attr, arr, recalc){
+  box.addEventListener('input', e => {
+    const f = e.target.dataset[attr]; if(!f || f === 'metal') return;
+    const i = Number(e.target.closest('[data-' + (attr === 'f' ? 'i' : 'x') + ']').dataset[attr === 'f' ? 'i' : 'x']);
+    const o = arr()[i]; o[f] = e.target.value; dirty = true;
+    if(f === 'net'){ o.netSet = e.target.value !== ''; e.target.classList.toggle('auto', !o.netSet); }
+    if(f === 'amount'){ o.amtSet = e.target.value !== ''; e.target.classList.toggle('auto', !o.amtSet); }
+    if(f === 'rate'){ o.rateSet = e.target.value !== ''; e.target.classList.toggle('auto', !o.rateSet); }
+    recalc(i, o, f);
+    renderSum();
+  });
+}
+onInput($('items'), 'f', () => items, (i, it, f) => {
+  const row = $('items').querySelector('[data-i="' + i + '"]'), c = lineOf(it, billRates());
+  if(!it.netSet && f !== 'net') row.querySelector('[data-f="net"]').value = c.gross ? f3(c.net) : '';
+  if(!it.amtSet && f !== 'amount') row.querySelector('[data-f="amount"]').value = c.amount ? f2(c.amount) : '';
+  row.querySelector('[data-calc]').innerHTML = itCalc(it, c);
+});
+onInput($('exch'), 'g', () => exch, (i, x, f) => {
+  const row = $('exch').querySelector('[data-x="' + i + '"]'), c = exOf(x, billRates());
+  if(!x.netSet && f !== 'net') row.querySelector('[data-g="net"]').value = c.gross ? f3(c.net) : '';
+  if(!x.amtSet && f !== 'amount') row.querySelector('[data-g="amount"]').value = c.amount ? f2(c.amount) : '';
+  row.querySelector('[data-xcalc]').innerHTML = c.gross || c.amount ? 'Net <b>' + f3(c.net) + ' g</b> @ ' + esc(inr(c.rate || 0)) + ' · <b>' + esc(inr(c.amount)) + '</b>' : 'Type the weight.';
+});
+$('items').addEventListener('change', e => {
+  if(e.target.dataset.f !== 'metal') return;
+  const it = items[Number(e.target.closest('[data-i]').dataset.i)], old = it.metal;
+  if(it.hsn === hsnOf(old) || !it.hsn) it.hsn = hsnOf(e.target.value);
+  it.metal = e.target.value; dirty = true; renderItems();
+});
+$('exch').addEventListener('change', e => {
+  if(e.target.dataset.g !== 'metal') return;
+  const x = exch[Number(e.target.closest('[data-x]').dataset.x)], old = x.metal;
+  if(x.hsn === hsnOf(old) || !x.hsn) x.hsn = hsnOf(e.target.value);
+  if(x.desc === descOf(old) || !x.desc) x.desc = descOf(e.target.value);
+  x.metal = e.target.value; dirty = true; renderEx();
+});
+$('items').addEventListener('click', e => {
+  const d = e.target.closest('[data-del]'); if(d){ items.splice(Number(d.dataset.del), 1); dirty = true; renderItems(); return; }
+  const r = e.target.closest('[data-reamt]'); if(r){ const it = items[Number(r.closest('[data-i]').dataset.i)]; it.amtSet = false; it.amount = ''; dirty = true; renderItems(); }
+});
+$('exch').addEventListener('click', e => { const d = e.target.closest('[data-xdel]'); if(!d) return; exch.splice(Number(d.dataset.xdel), 1); dirty = true; renderEx(); });
+$('addItem').onclick = () => { items.push(newItem()); dirty = true; renderItems(); const last = $('items').lastElementChild; if(last){ last.scrollIntoView({behavior: 'smooth', block: 'center'}); last.querySelector('[data-f="desc"]').focus(); } };
+$('addEx').onclick = () => { exch.push(newEx()); dirty = true; renderEx(); const last = $('exch').lastElementChild; if(last){ last.scrollIntoView({behavior: 'smooth', block: 'center'}); last.querySelector('[data-g="gross"]').focus(); } };
+['bName', 'bAddr', 'bDate'].forEach(id => $(id).addEventListener('input', () => { dirty = true; renderSum(); }));
+$('bMode').addEventListener('change', () => { dirty = true; renderSum(); });
+$('bPhone').addEventListener('input', () => { dirty = true; const d = tenDigits($('bPhone').value); if($('bPhone').value !== d) $('bPhone').value = d; $('bPhoneErr').textContent = d.length > 10 ? 'The mobile number has ' + d.length + ' digits. It must be exactly 10.' : ''; });
+$('bPhone').addEventListener('blur', () => { const d = tenDigits($('bPhone').value); $('bPhoneErr').textContent = d && d.length !== 10 ? 'The mobile number has ' + d.length + ' digit' + (d.length === 1 ? '' : 's') + '. It must be exactly 10.' : ''; });
+
+// work the amounts back from an agreed total: taxable = total ÷ 1.03, shared out in proportion
+$('fitGo').onclick = () => {
+  const T = num($('fitTo').value), rs = billRates();
+  const live = items.filter(filledIt);
+  if(!(T > 0)) return toast('Type the bill total with GST.');
+  if(!live.length) return toast('Add the items first.');
+  const taxable = r2(T / 1.03), base = live.map(it => lineOf(it, rs)), w = base.map(c => c.tax || c.net || 1), sumW = w.reduce((a, b) => a + b, 0);
+  let left = taxable;
+  live.forEach((it, k) => {
+    const share = k === live.length - 1 ? r2(left) : r2(taxable * w[k] / sumW);
+    left = r2(left - share); it.amount = f2(share); it.amtSet = true; it.va = '';
+  });
+  dirty = true; renderItems();
+  const t = sums(live.map(it => lineOf(it, rs)), []);
+  toast('Done: TOTAL Rs. ' + f2(t.total) + ', rounded to ' + inr(t.billTotal));
+};
+
+function newBill(){
+  cur = null; fromEst = null; dirty = false; items = [newItem()]; exch = [];
+  $('bName').value = ''; $('bPhone').value = ''; $('bAddr').value = ''; $('bDate').value = todayIso(); $('bMode').value = 'CASH'; $('fitTo').value = '';
+  $('bPhoneErr').textContent = ''; $('bErr').textContent = '';
+  renderRate(); renderItems(); renderEx();
+}
+$('bNew').onclick = () => { if(location.hash) location.hash = ''; newBill(); window.scrollTo({top: 0, behavior: 'smooth'}); };
+
+// a saved estimate becomes a bill: the same taxable amount per item (Amount = net × rate + other, the rest as V.A)
+async function fromEstimate(id){
+  const e = must(await sb.from('estimates').select('*').eq('id', id).maybeSingle());
+  if(!e) return toast('That estimate was not found.');
+  newBill();
+  fromEst = {id: e.id, est_no: e.est_no, rates: {gold_22k: e.gold_rate, gold_18k: e.gold18_rate, silver: e.silver_rate}};
+  const rs = fromEst.rates;
+  items = e.items.map(i => {
+    const gross = Number(i.gross), net = r3(Math.max(0, gross - Number(i.less || 0))), rt = rateOf(i.metal, rs) || 0;
+    const vaWt = r3(net * Number(i.va || 0) / 100), full = r2((net + vaWt) * rt + Number(i.extra || 0)), amount = r2(net * rt + Number(i.extra || 0));
+    return {metal: i.metal, desc: String(i.name || descOf(i.metal)).toUpperCase().slice(0, 40), hsn: hsnOf(i.metal), pcs: i.pcs || 1, gross: f3(gross), net: f3(net), netSet: !!Number(i.less || 0),
+      amount: f2(amount), amtSet: true, va: r2(full - amount) ? f2(r2(full - amount)) : ''};
+  });
+  if(!items.length) items = [newItem()];
+  $('bName').value = e.customer_name || ''; $('bPhone').value = e.phone || '';
+  renderRate(); renderItems(); renderEx(); dirty = true;
+  toast('Filled in from estimate ' + e.est_no + '. Add the address and check, then print.');
+}
+
+/* ---------- save ---------- */
+function check(){
+  const {its, exs, ls} = current();
+  if(cur && cur.cancelled) return 'This bill is cancelled. Restore it first.';
+  if(!its.length) return 'Type at least one item.';
+  if(ls.some(l => !(l.tax > 0))) return 'Every item needs an amount. Type it where there is no rate.';
+  if(its.some(it => it.netSet && num(it.net) > num(it.gross) && num(it.gross) > 0)) return 'Net weight cannot be more than gross weight.';
+  if(exs.some(x => !(exOf(x, billRates()).amount > 0))) return 'Every old gold or silver line needs an amount.';
+  if(!$('bName').value.trim()) return 'Type the customer’s name.';
+  const d = tenDigits($('bPhone').value); if(d && d.length !== 10) return 'The mobile number must be exactly 10 digits.';
+  if(!$('bDate').value) return 'Choose the bill date.';
+  return '';
+}
+function rowNow(){
+  const {its, exs, ls, xs} = current(), t = sums(ls, xs), rs = billRates();
+  return {bill_date: $('bDate').value, customer_name: $('bName').value.trim().replace(/\s+/g, ' ').slice(0, 80), address: $('bAddr').value.trim().slice(0, 300), phone: tenDigits($('bPhone').value),
+    gold_rate: rs.gold_22k ?? null, gold18_rate: rs.gold_18k ?? null, silver_rate: rs.silver ?? null,
+    items: its.map((it, k) => ({metal: it.metal, desc: String(it.desc || descOf(it.metal)).trim().toUpperCase().slice(0, 40), hsn: String(it.hsn || '').trim().slice(0, 10), pcs: Math.max(1, Math.round(num(it.pcs)) || 1),
+      gross: ls[k].gross, net: ls[k].net, amount: ls[k].amount, va: ls[k].va})),
+    exchange: exs.map((x, k) => ({metal: x.metal, desc: String(x.desc || descOf(x.metal)).trim().toUpperCase().slice(0, 40), hsn: String(x.hsn || '').trim().slice(0, 10), gross: xs[k].gross, net: xs[k].net, rate: r2(xs[k].rate || 0), amount: xs[k].amount})),
+    taxable: t.taxable, sgst: t.sgst, cgst: t.cgst, total: t.total, round_off: t.roundOff, bill_total: t.billTotal, exchange_total: t.exTotal, received: t.received, pay_mode: $('bMode').value};
+}
+async function save(){
+  const err = check(); $('bErr').textContent = err; if(err) throw new Error(err);
+  if(cur && !dirty) return cur;
+  const row = rowNow();
+  if(!cur && fromEst) row.estimate_id = fromEst.id;
+  cur = cur ? must(await sb.from('bills').update(row).eq('id', cur.id).select('*').single()) : must(await sb.from('bills').insert(row).select('*').single());
+  dirty = false; list = []; renderRate(); renderSum();
+  return cur;
+}
+
+/* ---------- the bill on paper ---------- */
+const store = {get: k => { try{ return localStorage.getItem(k); }catch(x){ return null; } }, set: (k, v) => { try{ localStorage.setItem(k, v); }catch(x){} }};
+const PAGES = {a5l: ['A5 landscape (210 × 148 mm)', 210, 148], a4l: ['A4 landscape (297 × 210 mm)', 297, 210], a4p: ['A4 portrait (210 × 297 mm)', 210, 297], custom: ['My own size', 0, 0]};
+let pp = {on: store.get('nj-bill-on') || '', page: store.get('nj-bill-page') || 'a5l', w: num(store.get('nj-bill-w')) || 216, h: num(store.get('nj-bill-h')) || 165,
+  dy: num(store.get('nj-bill-dy')), dx: num(store.get('nj-bill-dx')), size: num(store.get('nj-bill-size')) || 100};
+const pageWH = () => pp.page === 'custom' ? [pp.w, pp.h] : [PAGES[pp.page][1], PAGES[pp.page][2]];
+const ON_NAMES = {pre: 'the printed bill paper', plain: 'plain paper', thermal: 'the receipt printer'};
+
+// the filled-in part, laid out like the shop's bill
+function dataHtml(b){
+  const ls = b.items, xs = b.exchange, sg = (a, v) => '<tr><td>' + a + '</td><td class="n">' + f2(v) + '</td></tr>';
+  let h = '<div class="btop serif"><div class="l">Mr./Ms.' + esc(b.customer_name.toUpperCase()) + (b.address ? '\n' + esc(b.address.toUpperCase()) : '') + (b.phone ? '\nMobile No:' + esc(b.phone) : '') + '</div>' +
+    '<div class="r">' + (b.gold_rate != null ? 'GOLD RATE:' + Number(b.gold_rate).toFixed(1) + '/GM<br>' : '') + (b.items.some(i => i.metal === '18k') && b.gold18_rate != null ? '18K RATE:' + Number(b.gold18_rate).toFixed(1) + '/GM<br>' : '') +
+    (b.silver_rate != null ? 'SILVER RATE:' + Number(b.silver_rate).toFixed(1) + '/GM<br>' : '') + 'GSTBILLNO:' + esc(b.bill_no) + '<br>DATE:' + esc(dmy(b.bill_date)) + '</div></div>';
+  h += '<div class="ttl">SALES INVOICE</div>';
+  const tg = r3(ls.reduce((a, i) => a + Number(i.gross), 0)), tn = r3(ls.reduce((a, i) => a + Number(i.net), 0));
+  h += '<table><thead><tr><th>S.No</th><th>Hsn</th><th>Description</th><th class="n">Pcs</th><th class="n">Grs.Wt</th><th class="n">Net.Wt</th><th class="n">Amount</th><th class="n">VA</th><th class="n">TaxAmt</th></tr></thead><tbody>' +
+    ls.map((i, k) => '<tr><td>' + (k + 1) + '</td><td>' + esc(i.hsn) + '</td><td>' + esc(i.desc) + '</td><td class="n">' + i.pcs + '</td><td class="n">' + f3(i.gross) + '</td><td class="n">' + f3(i.net) + '</td><td class="n">' + f2(i.amount) + '</td><td class="n">' + (Number(i.va) ? f2(i.va) : '') + '</td><td class="n">' + f2(r2(Number(i.amount) + Number(i.va))) + '</td></tr>').join('') +
+    '<tr class="tot"><td colspan="4">Total</td><td class="n">' + f3(tg) + '</td><td class="n">' + f3(tn) + '</td><td></td><td></td><td class="n">' + f2(b.taxable) + '</td></tr></tbody></table>';
+  h += '<table class="gst">' + sg('SGST @1.5%', b.sgst) + sg('CGST @1.5%', b.cgst) + '<tr class="grand"><td>TOTAL Rs.</td><td class="n">' + f2(b.total) + '</td></tr></table>';
+  if(xs.length){
+    const xg = r3(xs.reduce((a, x) => a + Number(x.gross), 0));
+    h += '<div class="exh">EXCHANGE NO: ' + esc(b.exchange_no || '') + '</div><table class="ex"><tbody>' +
+      xs.map((x, k) => '<tr><td>' + (k + 1) + '</td><td>' + esc(x.hsn) + '</td><td>' + esc(x.desc) + '</td><td class="n">' + f3(x.gross) + '</td><td class="n">' + f3(x.net) + '</td><td class="n">@RS.' + f2(x.rate) + '</td><td class="n">' + f2(x.amount) + '</td></tr>').join('') +
+      '<tr class="tot"><td></td><td></td><td>Total</td><td class="n">' + f3(xg) + '</td><td></td><td></td><td class="n">' + f2(b.exchange_total) + '</td></tr></tbody></table>';
+  }
+  h += '<table class="gst" style="margin-top:2mm"><tr><td>ROUND OFF</td><td class="n">' + f2(b.round_off) + '</td></tr><tr class="grand"><td>' + (Number(b.received) < 0 ? 'PAID TO CUSTOMER' : esc(b.pay_mode) + ' Recd') + '</td><td class="n">' + f2(Math.abs(b.received)) + '</td></tr></table>';
+  h += '<div class="words">[Rupees ' + esc(words(b.bill_total)) + ' Only]</div>';
+  return h;
+}
+// the whole page: on the bill paper only the filled-in part goes in its blank middle; on plain paper the top and bottom are drawn as well
+function pageHtml(b, on){
+  const [W, H] = pageWH(), k = pp.size / 100;
+  const top = H * (on === 'plain' ? .215 : .19) + pp.dy, left = W * .07 + pp.dx, width = W * .86, foot = H * (on === 'plain' ? .865 : .86);
+  let h = '<div class="billpage" style="width:' + W + 'mm;height:' + H + 'mm;--bs:' + (Math.min(W, H * 1.42) / 210 * 9.6 * k).toFixed(2) + 'pt">';
+  if(on === 'plain'){
+    const fx = W * .045, fy = H * .045;
+    h += '<div class="frame" style="left:' + fx + 'mm;top:' + fy + 'mm;right:' + fx + 'mm;bottom:' + fy + 'mm"></div>' +
+      '<div class="head" style="top:' + (fy + H * .012) + 'mm"><div class="om">ஓம் சக்தி</div><div class="nm">நட்ராஜ் ஜுவல்ஸ்</div>' +
+      '<div class="ad">A. நட்ராஜ் செட்டியார் காம்ப்ளக்ஸ், மாநகராட்சி அருகில்,<br>24, ஈஸ்வரன் கோவில் வீதி, திருப்பூர்-4. ✆ <b>0421-2242333</b></div></div>' +
+      '<div class="rule" style="left:' + fx + 'mm;right:' + fx + 'mm;top:' + (H * .2) + 'mm"></div>' +
+      '<div class="foot" style="left:' + fx + 'mm;right:' + fx + 'mm;top:' + (H * .875) + 'mm;bottom:' + fy + 'mm"><div>Customer Signature</div><div class="g">GSTIN : ' + esc(set.gstin || '') + '<span>நன்றி! மீண்டும் வருக!!</span></div><div>For <b>NATRAJ JEWELS</b></div></div>';
+  }
+  h += '<div class="data" data-room="' + (foot - top).toFixed(2) + '" style="left:' + left + 'mm;top:' + top + 'mm;width:' + width + 'mm">' + dataHtml(b) + '</div>';
+  if(b.cancelled) h += '<div class="x">CANCELLED</div>';
+  return h + '</div>';
+}
+// a long bill shrinks its text until it fits above the footer (needs the page on screen to measure)
+function fitPage(pg){
+  const d = pg.querySelector('.data'); if(!d) return;
+  const mm = pg.offsetHeight / parseFloat(pg.style.height), room = Number(d.dataset.room) * mm;
+  let bs = parseFloat(pg.style.getPropertyValue('--bs')), n = 0;
+  while(d.offsetHeight > room && n++ < 30){ bs *= .95; pg.style.setProperty('--bs', bs.toFixed(2) + 'pt'); }
+}
+// the receipt-printer version (80 mm)
+function slipHtml(b){
+  const tr = (a, v, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + a + '</td><td class="r">' + v + '</td></tr>';
+  let h = '<div class="c ttl">NATRAJ JEWELS</div><div class="c" style="font-weight:600;font-size:11px">24, Eswaran Kovil St, Tiruppur-4 · 0421-2242333<br>GSTIN : ' + esc(set.gstin || '') + '</div><div class="hr"></div>';
+  h += '<div class="c ttl" style="font-size:14px">SALES INVOICE' + (b.cancelled ? ' (CANCELLED)' : '') + '</div><table>' + tr('Bill No : ' + esc(b.bill_no), esc(dmy(b.bill_date))) + '</table>';
+  h += '<div>Gold Rate : ' + (b.gold_rate != null ? f2(b.gold_rate) : '-') + (b.silver_rate != null ? ' &nbsp; Silver : ' + f2(b.silver_rate) : '') + '</div>';
+  h += '<div style="margin-top:4px">Mr./Ms.' + esc(b.customer_name.toUpperCase()) + '</div>' + (b.address ? '<div style="font-weight:600">' + esc(b.address.toUpperCase()) + '</div>' : '') + (b.phone ? '<div>Mobile : ' + esc(b.phone) + '</div>' : '');
+  h += '<div class="hr"></div>';
+  b.items.forEach((i, k) => {
+    h += '<div class="it"><div>' + (k + 1) + '. ' + esc(i.desc) + ' (Pcs ' + i.pcs + ') <span style="font-weight:600">HSN ' + esc(i.hsn) + '</span></div><table>' +
+      tr('Grs ' + f3(i.gross) + ' &nbsp;Net ' + f3(i.net), f2(i.amount)) + (Number(i.va) ? tr('V.A', f2(i.va)) : '') + '</table></div>';
+  });
+  h += '<div class="hr"></div><table>' + tr('Total ' + f3(b.items.reduce((a, i) => a + Number(i.net), 0)) + ' g', f2(b.taxable)) + tr('SGST @1.5%', f2(b.sgst)) + tr('CGST @1.5%', f2(b.cgst)) + tr('TOTAL Rs.', f2(b.total), 'final') + '</table>';
+  if(b.exchange.length){
+    h += '<div class="hr"></div><div>EXCHANGE NO : ' + esc(b.exchange_no || '') + '</div>';
+    b.exchange.forEach((x, k) => { h += '<div class="it"><div>' + (k + 1) + '. ' + esc(x.desc) + '</div><table>' + tr(f3(x.net) + ' g @' + f2(x.rate), f2(x.amount)) + '</table></div>'; });
+    h += '<table>' + tr('Exchange total', f2(b.exchange_total)) + '</table>';
+  }
+  h += '<div class="hr"></div><table>' + tr('ROUND OFF', f2(b.round_off)) + tr(Number(b.received) < 0 ? 'PAID TO CUSTOMER' : esc(b.pay_mode) + ' Recd', f2(Math.abs(b.received)), 'final') + '</table>';
+  h += '<div style="margin-top:6px;font-style:italic">[Rupees ' + esc(words(b.bill_total)) + ' Only]</div><div class="hr"></div><div class="c">நன்றி! மீண்டும் வருக!!</div><div class="c">Thank you! Visit again!</div>';
+  return h;
+}
+// the same receipt as plain text for a Bluetooth printer (48 characters on 80 mm, 32 on 58 mm)
+function slipText(b, W){
+  const out = [], ascii = x => String(x).normalize('NFKD').replace(/[^\x20-\x7E]/g, '');
+  const L = (a, v) => { a = ascii(a); v = ascii(v == null ? '' : v); const gap = W - a.length - v.length; return gap >= 1 ? a + ' '.repeat(gap) + v : a + '\n' + ' '.repeat(Math.max(0, W - v.length)) + v; };
+  const C = x => { x = ascii(x); return ' '.repeat(Math.max(0, Math.floor((W - x.length) / 2))) + x; };
+  const wrap = x => { x = ascii(x); const r = []; while(x.length > W){ let k = x.lastIndexOf(' ', W); if(k < W / 2) k = W; r.push(x.slice(0, k)); x = x.slice(k).trim(); } r.push(x); return r.join('\n'); };
+  const hr = '-'.repeat(W);
+  out.push({b: 1, t: C('NATRAJ JEWELS')}, {t: wrap(C('24, Eswaran Kovil St, Tiruppur-4'))}, {t: C('Ph 0421-2242333')}, {t: C('GSTIN : ' + (set.gstin || ''))}, {t: hr});
+  out.push({b: 1, t: C('SALES INVOICE' + (b.cancelled ? ' (CANCELLED)' : ''))}, {t: L('Bill No: ' + b.bill_no, dmy(b.bill_date))});
+  out.push({t: 'Gold Rate : ' + (b.gold_rate != null ? f2(b.gold_rate) : '-') + (b.silver_rate != null ? '  Silver: ' + f2(b.silver_rate) : '')});
+  out.push({t: wrap('Mr./Ms.' + b.customer_name.toUpperCase())});
+  if(b.address) out.push({t: wrap(b.address.toUpperCase().replace(/\s*\n\s*/g, ', '))});
+  if(b.phone) out.push({t: 'Mobile : ' + b.phone});
+  out.push({t: hr});
+  b.items.forEach((i, k) => {
+    out.push({t: wrap((k + 1) + '. ' + i.desc + ' (Pcs ' + i.pcs + ') HSN ' + i.hsn)});
+    out.push({t: L('  Grs ' + f3(i.gross) + ' Net ' + f3(i.net), f2(i.amount))});
+    if(Number(i.va)) out.push({t: L('  V.A', f2(i.va))});
+  });
+  out.push({t: hr}, {t: L('Total ' + f3(b.items.reduce((a, i) => a + Number(i.net), 0)) + ' g', f2(b.taxable))}, {t: L('SGST @1.5%', f2(b.sgst))}, {t: L('CGST @1.5%', f2(b.cgst))}, {b: 1, t: L('TOTAL Rs.', f2(b.total))});
+  if(b.exchange.length){
+    out.push({t: hr}, {t: 'EXCHANGE NO : ' + (b.exchange_no || '')});
+    b.exchange.forEach((x, k) => { out.push({t: wrap((k + 1) + '. ' + x.desc)}, {t: L('  ' + f3(x.net) + ' g @' + f2(x.rate), f2(x.amount))}); });
+    out.push({t: L('Exchange total', f2(b.exchange_total))});
+  }
+  out.push({t: hr}, {t: L('ROUND OFF', f2(b.round_off))}, {b: 1, t: L(Number(b.received) < 0 ? 'PAID TO CUSTOMER' : b.pay_mode + ' Recd', f2(Math.abs(b.received)))});
+  out.push({t: wrap('[Rupees ' + words(b.bill_total) + ' Only]')}, {t: hr}, {t: C('Thank you! Visit again!')});
+  return out;
+}
+
+/* ---------- printers: the page printer for the bill paper; the receipt printer as set up for estimates ---------- */
+let prn = {how: store.get('nj-est-printer') || '', paper: store.get('nj-est-paper') || '80'};
+const PRN_NAMES = {system: 'Wired or computer printer', bt: 'Bluetooth printer', rawbt: 'Bluetooth through the RawBT app'};
+const canBt = !!(navigator.bluetooth && navigator.bluetooth.requestDevice);
+function paintPrn(){
+  $('prnLine').innerHTML = pp.on ? 'Prints on ' + esc(ON_NAMES[pp.on]) + (pp.on === 'thermal' ? (prn.how ? ' (' + esc(PRN_NAMES[prn.how]) + ')' : '') : ', ' + esc(pp.page === 'custom' ? pp.w + ' × ' + pp.h + ' mm' : PAGES[pp.page][0].split(' (')[0])) + ' · <button type="button" class="linkish" id="prnChange">Change</button>'
+    : 'Printer: not chosen yet on this device · <button type="button" class="linkish" id="prnChange">Choose</button>';
+}
+async function choosePrint(){
+  const [W, H] = pageWH();
+  const v = await dialog({title: 'How to print bills', ok: 'Save',
+    msg: 'This phone or computer remembers it. On the printed bill paper only the filled-in details print, in the blank middle. If they sit too high or low, move them below and print a test.',
+    fields: [
+      {id: 'on', label: 'Print on', type: 'select', value: pp.on || 'pre', options: [['pre', 'The printed bill paper (header and GSTIN already on it)'], ['plain', 'Plain paper (print the header and footer too)'], ['thermal', 'The receipt printer (80 or 58 mm)']]},
+      {id: 'page', label: 'Paper size (bill paper or plain)', type: 'select', value: pp.page, options: Object.entries(PAGES).map(([k, x]) => [k, x[0]])},
+      {id: 'w', label: 'My own size: width in mm', value: String(pp.w), maxlength: 4},
+      {id: 'h', label: 'My own size: height in mm', value: String(pp.h), maxlength: 4},
+      {id: 'dy', label: 'Move the details down (mm, minus moves up)', value: String(pp.dy), maxlength: 5},
+      {id: 'dx', label: 'Move the details right (mm, minus moves left)', value: String(pp.dx), maxlength: 5},
+      {id: 'size', label: 'Text size %', value: String(pp.size), maxlength: 3}],
+    validate: async v => v.page === 'custom' && !(num(v.w) >= 80 && num(v.w) <= 400 && num(v.h) >= 80 && num(v.h) <= 400) ? 'Type a width and height from 80 to 400 mm.' :
+      !(num(v.size) >= 60 && num(v.size) <= 160) ? 'Text size should be from 60 to 160 %.' : Math.abs(num(v.dy)) > 60 || Math.abs(num(v.dx)) > 60 ? 'Move by at most 60 mm.' : ''});
+  if(!v) return false;
+  pp = {on: v.on, page: v.page, w: num(v.w) || W, h: num(v.h) || H, dy: num(v.dy), dx: num(v.dx), size: num(v.size) || 100};
+  Object.entries({on: pp.on, page: pp.page, w: pp.w, h: pp.h, dy: pp.dy, dx: pp.dx, size: pp.size}).forEach(([k, x]) => store.set('nj-bill-' + k, String(x)));
+  if(pp.on === 'thermal' && !prn.how) await chooseReceipt();
+  paintPrn(); return true;
+}
+async function chooseReceipt(){
+  const v = await dialog({title: 'Which receipt printer?', ok: 'Save', msg: 'The same choice as for estimates on this device.',
+    fields: [
+      {id: 'how', label: 'Printer', type: 'select', value: prn.how || 'system', options: [['system', PRN_NAMES.system], ['bt', PRN_NAMES.bt + (canBt ? '' : ' (needs Chrome)')], ['rawbt', PRN_NAMES.rawbt]]},
+      {id: 'paper', label: 'Bluetooth paper width', type: 'select', value: prn.paper, options: [['80', '80 mm (3 inch)'], ['58', '58 mm (2 inch)']]}]});
+  if(!v) return false;
+  prn = {how: v.how, paper: v.paper}; store.set('nj-est-printer', v.how); store.set('nj-est-paper', v.paper);
+  return true;
+}
+document.addEventListener('click', e => { if(e.target.closest('#prnChange')) choosePrint(); });
+
+function escpos(lines){
+  const bytes = [0x1B, 0x40, 0x1B, 0x74, 0x00, 0x1B, 0x45, 1, 0x1B, 0x47, 1];
+  const put = s => { for(const ch of s) bytes.push(ch.charCodeAt(0) & 0x7F); };
+  lines.forEach(l => { if(l.b) bytes.push(0x1D, 0x21, 0x01); l.t.split('\n').forEach(x => { put(x); bytes.push(0x0A); }); if(l.b) bytes.push(0x1D, 0x21, 0x00); });
+  bytes.push(0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00);
+  return new Uint8Array(bytes);
+}
+const BT_SERVICES = ['000018f0-0000-1000-8000-00805f9b34fb', 'e7810a71-73ae-499d-8c15-faa9aef0c3f2', '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+  '0000ff00-0000-1000-8000-00805f9b34fb', '0000ffe0-0000-1000-8000-00805f9b34fb', '0000fee7-0000-1000-8000-00805f9b34fb', '0000af30-0000-1000-8000-00805f9b34fb', '0000ae30-0000-1000-8000-00805f9b34fb'];
+let bt = {};
+async function btConnect(){
+  if(bt.ch && bt.dev && bt.dev.gatt.connected) return;
+  if(!bt.dev) bt.dev = await navigator.bluetooth.requestDevice({acceptAllDevices: true, optionalServices: BT_SERVICES});
+  bt.dev.addEventListener('gattserverdisconnected', () => { bt.ch = null; }, {once: true});
+  const server = await bt.dev.gatt.connect();
+  for(const svc of await server.getPrimaryServices()) for(const ch of await svc.getCharacteristics())
+    if(ch.properties.writeWithoutResponse || ch.properties.write){ bt.ch = ch; return; }
+  throw new Error('This Bluetooth device does not take printing. Choose the receipt printer.');
+}
+async function btSend(data){
+  for(let i = 0; i < data.length; i += 180){
+    const part = data.slice(i, i + 180);
+    if(bt.ch.properties.writeWithoutResponse) await bt.ch.writeValueWithoutResponse(part); else await bt.ch.writeValue(part);
+    await new Promise(r => setTimeout(r, 25));
+  }
+}
+const b64 = u8 => { let s = ''; u8.forEach(x => { s += String.fromCharCode(x); }); return btoa(s); };
+function printPage(b){
+  const [W, H] = pageWH();
+  if(pp.on === 'thermal'){ $('pageRule').textContent = '@media print{@page{size:80mm auto;margin:2mm}}'; $('printHost').innerHTML = '<div class="slip">' + slipHtml(b) + '</div>'; }
+  else {
+    $('pageRule').textContent = '@media print{@page{size:' + W + 'mm ' + H + 'mm;margin:0}}';
+    const host = $('printHost'); host.innerHTML = pageHtml(b, pp.on);
+    host.style.cssText = 'display:block;position:fixed;left:-10000px;top:0';
+    fitPage(host.firstElementChild); host.style.cssText = '';
+  }
+  setTimeout(() => window.print(), 80);
+}
+
+$('bPrint').onclick = async () => {
+  if(!pp.on && !(await choosePrint())) return;
+  const btn = $('bPrint'); btn.setAttribute('aria-busy', 'true');
+  try{
+    const thermalBt = pp.on === 'thermal' && prn.how === 'bt';
+    if(thermalBt){ if(!canBt) throw new Error('This browser cannot reach a Bluetooth printer. Open this page in Chrome, or choose the RawBT app.'); await btConnect(); }
+    const b = await save();
+    toast('Bill ' + b.bill_no + ' saved');
+    if(thermalBt){ await btSend(escpos(slipText(b, prn.paper === '58' ? 32 : 48))); toast('Sent to ' + (bt.dev.name || 'the printer')); }
+    else if(pp.on === 'thermal' && prn.how === 'rawbt') location.href = 'rawbt:base64,' + b64(escpos(slipText(b, prn.paper === '58' ? 32 : 48)));
+    else printPage(b);
+  }catch(x){
+    if(x && x.name === 'NotFoundError') toast('No printer chosen.');
+    else if(!$('bErr').textContent) toast(x.message || 'Could not print.');
+  }
+  btn.removeAttribute('aria-busy');
+};
+// the bill as it will print, before saving (the number shows once saved)
+function draft(){
+  const r = rowNow();
+  return Object.assign(r, {bill_no: cur ? cur.bill_no : (set.bill_prefix ? set.bill_prefix + '/' : '') + '(next)', exchange_no: cur && cur.exchange_no ? cur.exchange_no : r.exchange.length ? '(next)' : null, cancelled: !!(cur && cur.cancelled)});
+}
+$('bPreview').onclick = () => {
+  const err = check(); $('bErr').textContent = err; if(err && !(cur && cur.cancelled)) return;
+  const b = cur && !dirty ? cur : draft(), on = pp.on || 'pre';
+  dialog({title: 'The bill' + (on === 'pre' ? ' on the printed bill paper' : on === 'plain' ? ' on plain paper' : ''), ok: 'Close', cancel: null,
+    html: (on === 'pre' ? '<p style="margin:0 0 8px;font-size:.85rem;color:var(--muted)">Only the black text prints. The grey lines mark where the paper’s printed header and footer are.</p>' : '') + '<div class="prevwrap" id="prevBox"></div>'});
+  setTimeout(() => {
+    const box = $('prevBox'); if(!box) return;
+    if(on === 'thermal'){ box.innerHTML = '<div style="display:flex;justify-content:center"><div class="slip">' + slipHtml(b) + '</div></div>'; return; }
+    box.innerHTML = pageHtml(b, on);
+    const pg = box.firstElementChild, [W, H] = pageWH();
+    fitPage(pg);
+    if(on === 'pre') pg.insertAdjacentHTML('afterbegin', '<div style="position:absolute;left:0;right:0;top:0;height:' + (H * .175) + 'mm;background:repeating-linear-gradient(45deg,#eee 0 6px,#f7f7f7 6px 12px);border-bottom:1px dashed #999"></div><div style="position:absolute;left:0;right:0;bottom:0;height:' + (H * .13) + 'mm;background:repeating-linear-gradient(45deg,#eee 0 6px,#f7f7f7 6px 12px);border-top:1px dashed #999"></div>');
+    const k = Math.min(1, (box.clientWidth - 20) / pg.offsetWidth);
+    pg.style.transform = 'scale(' + k + ')'; box.style.height = (pg.offsetHeight * k + 20) + 'px';
+  }, 30);
+};
+$('bCancel').onclick = async () => {
+  if(!cur) return;
+  const restoring = cur.cancelled;
+  if(!(await NJ.ask(restoring ? 'Restore bill ' + cur.bill_no + '?' : 'Cancel bill ' + cur.bill_no + '?', restoring ? 'It counts again as a sale.' : 'The bill keeps its number and stays in the list, marked cancelled. Nothing is removed.', restoring ? 'Restore' : 'Cancel the bill', !restoring))) return;
+  try{ cur = must(await sb.from('bills').update({cancelled: !restoring}).eq('id', cur.id).select('*').single()); list = []; renderSum(); toast(restoring ? 'Bill restored' : 'Bill cancelled'); }catch(x){ toast(x.message); }
+};
+
+/* ---------- the list ---------- */
+async function loadList(){
+  list = must(await sb.from('bills').select('*').order('made_at', {ascending: false}).limit(500)) || [];
+  renderList();
+}
+function renderList(){
+  const q = $('q').value.trim().toLowerCase(), qd = digits(q);
+  const found = list.filter(b => !q || b.bill_no.toLowerCase().includes(q) || String(b.seq) === q || b.customer_name.toLowerCase().includes(q) || (qd.length >= 3 && b.phone.includes(qd)) || b.items.some(i => (i.desc || '').toLowerCase().includes(q)));
+  const live = list.filter(b => !b.cancelled);
+  $('lTitle').textContent = list.length ? live.length + ' bill' + (live.length === 1 ? '' : 's') + (list.length >= 500 ? ' (latest 500)' : '') : 'Bills';
+  $('bList').innerHTML = found.length ? found.slice(0, 200).map(b =>
+    '<button type="button" class="erow' + (b.cancelled ? ' x' : '') + '" data-id="' + esc(b.id) + '"><span class="no">' + esc(b.bill_no) + '</span><div><div class="t">' + esc(b.customer_name || 'Customer not named') + (b.phone ? ' · ' + esc(b.phone) : '') + (b.cancelled ? ' · cancelled' : '') + '</div>' +
+    '<div class="s">' + esc(b.items.map(i => i.desc).join(', ')) + ' · ' + esc(dmy(b.bill_date)) + (b.exchange.length ? ' · exchange ' + esc(inr(b.exchange_total)) : '') + (b.created_by_name ? ' · ' + esc(b.created_by_name) : '') + '</div></div>' +
+    '<span class="amt">' + esc(inr(b.bill_total)) + '<small>' + esc(b.pay_mode) + ' ' + esc(inr(b.received)) + '</small></span></button>').join('') +
+    (found.length > 200 ? '<div class="more">Showing 200 of ' + found.length + '. Search to find one.</div>' : '')
+    : '<div class="empty"><h3>' + (q ? 'Nothing found' : 'No bills yet') + '</h3><p>' + (q ? 'Try the bill number, the name or the phone number.' : 'Make one in New bill, or open an estimate and tap Make a bill.') + '</p></div>';
+}
+$('q').addEventListener('input', renderList);
+$('bList').addEventListener('click', e => { const r = e.target.closest('[data-id]'); if(!r) return; const b = list.find(x => x.id === r.dataset.id); if(b) openBill(b); });
+function openBill(b){
+  cur = b; fromEst = null; dirty = false;
+  items = b.items.map(i => ({metal: i.metal, desc: i.desc, hsn: i.hsn, pcs: i.pcs, gross: f3(i.gross), net: f3(i.net), netSet: Number(i.net) !== Number(i.gross), amount: f2(i.amount), amtSet: true, va: Number(i.va) ? f2(i.va) : ''}));
+  exch = b.exchange.map(x => ({metal: x.metal, desc: x.desc, hsn: x.hsn, gross: f3(x.gross), net: f3(x.net), netSet: Number(x.net) !== Number(x.gross), rate: f2(x.rate), rateSet: true, amount: f2(x.amount), amtSet: true}));
+  $('bName').value = b.customer_name; $('bPhone').value = b.phone; $('bAddr').value = b.address; $('bDate').value = b.bill_date; $('bMode').value = b.pay_mode in MODES ? b.pay_mode : 'CASH'; $('fitTo').value = '';
+  $('bPhoneErr').textContent = ''; $('bErr').textContent = '';
+  location.hash = ''; route();
+  renderRate(); renderItems(); renderEx(); window.scrollTo(0, 0);
+}
+$('setBtn').onclick = async () => {
+  const hs = Object.assign({}, HSN_DEFAULT, set.bill_hsn || {});
+  const v = await dialog({title: 'Bill numbers, GSTIN & HSN', ok: 'Save',
+    msg: 'Bills are numbered PREFIX/NUMBER in order. A new prefix starts again from the number below (for a new financial year, for example).',
+    fields: [
+      {id: 'prefix', label: 'Bill number prefix', value: set.bill_prefix || '', maxlength: 20},
+      {id: 'start', label: 'First number for a new prefix (or the next number if it is higher than the last bill)', value: String(set.bill_start || 1), maxlength: 8},
+      {id: 'exs', label: 'Exchange numbers start from', value: String(set.exchange_start || 1), maxlength: 8},
+      {id: 'gstin', label: 'GSTIN', value: set.gstin || '', maxlength: 20},
+      {id: 'h22', label: 'HSN: gold', value: hs['22k'], maxlength: 10},
+      {id: 'hs', label: 'HSN: silver', value: hs.silver, maxlength: 10},
+      {id: 'hog', label: 'HSN: old gold', value: hs.old_gold, maxlength: 10},
+      {id: 'hos', label: 'HSN: old silver', value: hs.old_silver, maxlength: 10}],
+    validate: async v => !(num(v.start) >= 1) || !(num(v.exs) >= 1) ? 'Numbers start from 1 or more.' : !/^[A-Za-z0-9-]*$/.test(v.prefix) ? 'Use letters, numbers and - in the prefix.' : ''});
+  if(!v) return;
+  const row = {bill_prefix: v.prefix.toUpperCase(), bill_start: Math.round(num(v.start)), exchange_start: Math.round(num(v.exs)), gstin: v.gstin.toUpperCase(),
+    bill_hsn: {'22k': v.h22, '18k': v.h22, silver: v.hs, old_gold: v.hog, old_silver: v.hos}};
+  try{ must(await sb.from('settings').update(row).eq('id', 1).select()); Object.assign(set, row); toast('Saved'); }catch(x){ toast(x.message); }
+};
+
+/* ---------- tabs: #list, #from=<estimate id> ---------- */
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { if(b.dataset.go){ location.href = b.dataset.go; return; } location.hash = b.dataset.tab === 'new' ? '' : b.dataset.tab; }));
+function route(){
+  const h = location.hash.slice(1);
+  curTab = h === 'list' ? 'list' : 'new';
+  document.querySelectorAll('.tabs button[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === curTab));
+  ['new', 'list'].forEach(t => $('tab-' + t).hidden = t !== curTab);
+  if(curTab === 'list') loadList().catch(e => toast(e.message));
+  if(h.startsWith('from=')){ history.replaceState(null, '', location.pathname); fromEstimate(h.slice(5)).catch(e => toast(e.message)); }
+}
+window.addEventListener('hashchange', route);
+
+NJ.start({onReady: async me => {
+  const ok = !!me && NJ.canUse('estimates');
+  document.body.classList.toggle('no-access', !!me && !ok);
+  if(!ok) return;
+  paintPrn();
+  try{ await loadBase(); newBill(); route(); }catch(e){ toast(e.message); }
+}});
+})();
+</script>
+</body>
+</html>

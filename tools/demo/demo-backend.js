@@ -4,7 +4,7 @@
 (function(){
 'use strict';
 const BASE = 'https://uottxgpjgakinqprexsp.supabase.co';
-const KEY = 'natraj-demo-db-v53';
+const KEY = 'natraj-demo-db-v54';
 const APPS = ['attendance', 'rates', 'todo', 'expenses', 'banking', 'crm', 'wishes', 'estimates', 'designs', 'chits', 'silver', 'campaigns', 'jobs'];
 const pad = n => String(n).padStart(2, '0');
 const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -23,7 +23,7 @@ function seed(){
   const manager = {user_id: uid(), name: 'Sample Manager', username: 'sample-manager', is_owner: false, apps: ['attendance', 'rates', 'todo', 'expenses', 'banking', 'crm', 'wishes', 'estimates', 'designs', 'chits', 'silver', 'campaigns', 'jobs'], staff_id: staff[0].id, created_at: now()};
   const worker = {user_id: uid(), name: 'Sample Staff 2', username: 'sample-staff-2', is_owner: false, apps: [], staff_id: staff[1].id, created_at: now()};
   const db = {
-    staff, profiles: [owner, manager, worker], settings: [{id: 1, weekly_off: 0, rate_due: '10:30:00', expense_categories: ['Salary & wages', 'Rent', 'Electricity', 'Tea & snacks', 'Staff food', 'Transport & petrol', 'Packing & boxes', 'Repairs & maintenance', 'Hallmarking', 'Stationery & printing', 'Advertising', 'Pooja & festival', 'Bank charges', 'Insurance', 'Other'], device_lock: false, mjdta_auto: true, thanks_picture: '', signin_picture: '', estimate_va: 12, review_link: 'https://g.page/r/natraj-jewels-demo/review', silver_items: ['Anklet', 'Toe ring', 'Chain', 'Bangle', 'Bracelet', 'Ring', 'Kumkum bowl', 'Plate', 'Glass', 'Lamp (vilakku)', 'Pooja set', 'Idol', 'Kids items', 'Coin', 'Bar', 'Old silver'], job_services: ['Polish', 'Soldering', 'Size change', 'Stone setting', 'Rhodium / plating', 'Hook / clasp', 'Cleaning', 'Chain repair', 'Screw / pin', 'Enamel']}], attendance: [], leave_requests: [], rates: [], tasks: [], expenses: [], notifications: [], bank_accounts: [], bank_entries: [], customers: [], customer_activity: [], user_prefs: [], designs: [], photos: {}, chit_plans: [], chit_members: [], chit_payments: [], chitSeq: {card: 1001, receipt: 1}, presence: [], silver_entries: [], report_cards: [], campaigns: [], campaign_contacts: [], campaign_costs: [], approved_devices: [], change_requests: [], jobs: [], entry_queries: [], occasion_done: [], wish_list: [], estimates: [], estSeq: 1, rate_feed: [{id: 1, source: 'MJDTA', fetched_at: now(), update_text: '', gold_22k: null, gold_18k: null, gold_14k: null, silver: null, ok: true, error: '', auto_at: new Date(Date.now() - 12 * 60e3).toISOString(), auto_result: 'No change at MJDTA.', applied_key: ''}], campaign_posts: [], marketing_dates: [],
+    staff, profiles: [owner, manager, worker], settings: [{id: 1, weekly_off: 0, rate_due: '10:30:00', expense_categories: ['Salary & wages', 'Rent', 'Electricity', 'Tea & snacks', 'Staff food', 'Transport & petrol', 'Packing & boxes', 'Repairs & maintenance', 'Hallmarking', 'Stationery & printing', 'Advertising', 'Pooja & festival', 'Bank charges', 'Insurance', 'Other'], device_lock: false, mjdta_auto: true, thanks_picture: '', signin_picture: '', estimate_va: 12, bill_prefix: 'NAT27SA', bill_start: 1808, exchange_start: 713, gstin: '33ADHPG0128R1ZJ', bill_hsn: {'22k': '71131910', '18k': '71131910', silver: '71140000', old_gold: '71081300', old_silver: '71060000'}, review_link: 'https://g.page/r/natraj-jewels-demo/review', silver_items: ['Anklet', 'Toe ring', 'Chain', 'Bangle', 'Bracelet', 'Ring', 'Kumkum bowl', 'Plate', 'Glass', 'Lamp (vilakku)', 'Pooja set', 'Idol', 'Kids items', 'Coin', 'Bar', 'Old silver'], job_services: ['Polish', 'Soldering', 'Size change', 'Stone setting', 'Rhodium / plating', 'Hook / clasp', 'Cleaning', 'Chain repair', 'Screw / pin', 'Enamel']}], attendance: [], leave_requests: [], rates: [], tasks: [], expenses: [], notifications: [], bank_accounts: [], bank_entries: [], customers: [], customer_activity: [], user_prefs: [], designs: [], photos: {}, chit_plans: [], chit_members: [], chit_payments: [], chitSeq: {card: 1001, receipt: 1}, presence: [], silver_entries: [], report_cards: [], campaigns: [], campaign_contacts: [], campaign_costs: [], approved_devices: [], change_requests: [], jobs: [], entry_queries: [], occasion_done: [], wish_list: [], estimates: [], estSeq: 1, bills: [], rate_feed: [{id: 1, source: 'MJDTA', fetched_at: now(), update_text: '', gold_22k: null, gold_18k: null, gold_14k: null, silver: null, ok: true, error: '', auto_at: new Date(Date.now() - 12 * 60e3).toISOString(), auto_result: 'No change at MJDTA.', applied_key: ''}], campaign_posts: [], marketing_dates: [],
     users: {owner: {id: owner.user_id, pin: '111111', recovery: 'DEMO-2026'}, 'sample-manager': {id: manager.user_id, pin: '222222'}, 'sample-staff-2': {id: worker.user_id, pin: '333333'}},
     tokens: {}
   };
@@ -841,6 +841,7 @@ function rest(method, table, params, body, headers, me){
     occasion_done: {read: canUse(me, 'wishes'), write: canUse(me, 'wishes')},
     rate_feed: {read: true, write: false},
     estimates: {read: canUse(me, 'estimates'), write: method === 'DELETE' ? me.is_owner : canUse(me, 'estimates')},
+    bills: {read: canUse(me, 'estimates'), write: method !== 'DELETE' && canUse(me, 'estimates')},
     wish_list: {read: canUse(me, 'wishes'), write: method === 'DELETE' ? me.is_owner : canUse(me, 'wishes')}
   }[table];
   if(!rule) return {status: 404, body: {message: 'Unknown table'}};
@@ -895,6 +896,32 @@ function rest(method, table, params, body, headers, me){
       out = out.filter(r => me.is_owner || r.created_by === me.user_id);
       out.forEach(r => Object.assign(r, body, {id: r.id, est_no: r.est_no, made_at: r.made_at, created_by: r.created_by, created_by_name: r.created_by_name}));
     } else if(method === 'DELETE') db.estimates = db.estimates.filter(r => !out.includes(r));
+    if(method !== 'GET' && !wantRows) return {status: 204, body: null};
+    return {status: 200, body: single ? (out[0] ? JSON.parse(JSON.stringify(out[0])) : null) : out.map(r => JSON.parse(JSON.stringify(r)))};
+  }
+  if(table === 'bills'){   // numbered PREFIX/NUMBER, exchange numbers, who and when, like migration 061
+    db.bills = db.bills || [];
+    const st = db.settings[0] || {};
+    const nextEx = () => Math.max(db.bills.reduce((a, r) => Math.max(a, r.exchange_no || 0), 0) + 1, st.exchange_start || 1);
+    let out = db.bills.filter(r => matches(r, params));
+    if(method === 'GET') out = sortBy(out.slice(), params.get('order'));
+    else if(method === 'POST'){
+      out = (Array.isArray(body) ? body : [body]).map(b => {
+        const prefix = st.bill_prefix || '', seq = Math.max(db.bills.filter(r => r.prefix === prefix).reduce((a, r) => Math.max(a, r.seq), 0) + 1, st.bill_start || 1);
+        const r = Object.assign({id: uid(), customer_name: '', address: '', phone: '', items: [], exchange: [], pay_mode: 'CASH', cancelled: false, estimate_id: null}, b,
+          {prefix, seq, bill_no: prefix ? prefix + '/' + seq : String(seq), made_at: new Date().toISOString(), created_by: me.user_id, created_by_name: me.name});
+        r.exchange_no = (r.exchange || []).length ? nextEx() : null;
+        db.bills.push(r); return r;
+      });
+    } else if(method === 'PATCH'){
+      out = out.filter(r => me.is_owner || r.created_by === me.user_id);
+      out.forEach(r => {
+        const keep = {id: r.id, prefix: r.prefix, seq: r.seq, bill_no: r.bill_no, made_at: r.made_at, created_by: r.created_by, created_by_name: r.created_by_name, exchange_no: r.exchange_no, cancelled: r.cancelled};
+        Object.assign(r, body, keep);
+        if(me.is_owner && 'cancelled' in body) r.cancelled = !!body.cancelled;
+        if((r.exchange || []).length && !r.exchange_no) r.exchange_no = nextEx();
+      });
+    }
     if(method !== 'GET' && !wantRows) return {status: 204, body: null};
     return {status: 200, body: single ? (out[0] ? JSON.parse(JSON.stringify(out[0])) : null) : out.map(r => JSON.parse(JSON.stringify(r)))};
   }

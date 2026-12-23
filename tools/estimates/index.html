@@ -121,6 +121,8 @@
       <button role="tab" data-tab="new" aria-selected="true">New estimate</button>
       <button role="tab" data-tab="list" aria-selected="false">Estimates</button>
       <button role="tab" data-tab="days" aria-selected="false">By day</button>
+      <button role="tab" data-go="bills.html" aria-selected="false">New bill</button>
+      <button role="tab" data-go="bills.html#list" aria-selected="false">Bills</button>
     </nav>
   </div>
 </header>
@@ -158,6 +160,7 @@
           <button class="btn btn-maroon" type="button" id="ePrint">Save and print</button>
           <p class="prnline" id="prnLine"></p>
           <button class="btn btn-wa" type="button" id="eWa">Send on WhatsApp</button>
+          <button class="btn" type="button" id="eBill">Make a bill from this</button>
           <button class="btn" type="button" id="ePreview">See the slip</button>
           <button class="btn" type="button" id="eNew">Start a new estimate</button>
         </div>
@@ -511,6 +514,12 @@ $('eWa').onclick = async () => {
   catch(x){ if(w) w.close(); if(!$('eErr').textContent) toast(x.message); }
 };
 
+// the estimate, saved, becomes a bill in the Bills page
+$('eBill').onclick = async () => {
+  try{ const e = await save(); location.href = 'bills.html#from=' + encodeURIComponent(e.id); }
+  catch(x){ if(!$('eErr').textContent) toast(x.message); }
+};
+
 /* ---------- the list ---------- */
 async function loadList(){
   list = must(await sb.from('estimates').select('*').order('made_at', {ascending: false}).limit(500)) || [];
@@ -574,10 +583,10 @@ async function loadDays(){
 }
 
 /* ---------- tabs ---------- */
-document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { location.hash = b.dataset.tab === 'new' ? '' : b.dataset.tab; route(); }));
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { if(b.dataset.go){ location.href = b.dataset.go; return; } location.hash = b.dataset.tab === 'new' ? '' : b.dataset.tab; route(); }));
 function route(keep){
   curTab = ['list', 'days'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'new';
-  document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === curTab));
+  document.querySelectorAll('.tabs button[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === curTab));
   ['new', 'list', 'days'].forEach(t => $('tab-' + t).hidden = t !== curTab);
   if(curTab === 'list') loadList().catch(e => toast(e.message));
   if(curTab === 'days') loadDays().catch(e => toast(e.message));

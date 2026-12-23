@@ -18,7 +18,7 @@ const APPS = {
   banking: {name: 'Banking', path: 'banking/', desc: 'Deposits, withdrawals and transfers for each bank account, with statements and balances.'},
   crm: {name: 'Customers', path: 'crm/', desc: 'Customers entered on the form: their visits, follow-ups to call back, and a thank-you after they buy.'},
   wishes: {name: 'Birthday & anniversary wishes', path: 'wishes/', desc: 'Today’s birthdays and anniversaries to wish, from the shop’s birthday list and the customers entered on the form.', short: 'Wishes'},
-  estimates: {name: 'Sales estimate', path: 'estimates/', desc: 'Make a sales estimate at the counter with today’s rate: weight, V.A, GST. Print the slip or send it on WhatsApp.', short: 'Estimates'},
+  estimates: {name: 'Sales estimate', path: 'estimates/', desc: 'Make a sales estimate at the counter with today’s rate: weight, V.A, GST. Print the slip or send it on WhatsApp, and print the bill.', short: 'Estimates'},
   designs: {name: 'Design library', path: 'designs/', desc: 'What customers asked for and what to restock, with photos: order it, track it, tell the customer when it arrives.', short: 'Designs'},
   chits: {name: 'Chit scheme', path: 'chits/', desc: 'Monthly savings plans: members, payments with receipts, who is behind, and who is ready to redeem.', short: 'Chits'},
   silver: {name: 'Silver sales & purchase', path: 'silver/', desc: 'Silver sold and bought: weight, touch, rate and amount, with a day book and monthly totals.', short: 'Silver'},
@@ -669,7 +669,7 @@ function matchExpenses(expenses, bank, from, to){
   return {matched, missing, waiting, noAccount, extra};
 }
 
-const TABLES = ['staff', 'profiles', 'settings', 'attendance', 'leave_requests', 'rates', 'tasks', 'expenses', 'bank_accounts', 'bank_entries', 'customers', 'customer_activity', 'designs', 'chit_plans', 'chit_members', 'chit_payments', 'silver_entries', 'report_cards', 'campaigns', 'campaign_contacts', 'campaign_costs', 'change_requests', 'jobs', 'entry_queries', 'occasion_done', 'wish_list', 'estimates', 'campaign_posts', 'marketing_dates'];
+const TABLES = ['staff', 'profiles', 'settings', 'attendance', 'leave_requests', 'rates', 'tasks', 'expenses', 'bank_accounts', 'bank_entries', 'customers', 'customer_activity', 'designs', 'chit_plans', 'chit_members', 'chit_payments', 'silver_entries', 'report_cards', 'campaigns', 'campaign_contacts', 'campaign_costs', 'change_requests', 'jobs', 'entry_queries', 'occasion_done', 'wish_list', 'estimates', 'bills', 'campaign_posts', 'marketing_dates'];
 // every row of a query, 1000 at a time (the server sends at most 1000 rows per request).
 // make(): a fresh query each time, e.g. () => sb.from('customers').select('*').order('name').order('id')
 async function selectAll(make){
