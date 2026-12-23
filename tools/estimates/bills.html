@@ -541,8 +541,10 @@ async function save(){
 
 /* ---------- the bill on paper ---------- */
 const store = {get: k => { try{ return localStorage.getItem(k); }catch(x){ return null; } }, set: (k, v) => { try{ localStorage.setItem(k, v); }catch(x){} }};
-const PAGES = {a5l: ['A5 landscape (210 × 148 mm)', 210, 148], a4l: ['A4 landscape (297 × 210 mm)', 297, 210], a4p: ['A4 portrait (210 × 297 mm)', 210, 297], custom: ['My own size', 0, 0]};
-let pp = {on: store.get('nj-bill-on') || '', page: store.get('nj-bill-page') || 'a5l', w: num(store.get('nj-bill-w')) || 216, h: num(store.get('nj-bill-h')) || 165,
+// the bill prints upright (portrait); an old landscape choice on a device becomes the upright size of the same paper
+const PAGES = {a5p: ['A5 portrait (148 × 210 mm)', 148, 210], a4p: ['A4 portrait (210 × 297 mm)', 210, 297], custom: ['My own size (portrait)', 0, 0]};
+const oldPage = store.get('nj-bill-page'), pageNow = ({a5l: 'a5p', a4l: 'a4p'})[oldPage] || (PAGES[oldPage] ? oldPage : 'a5p');
+let pp = {on: store.get('nj-bill-on') || '', page: pageNow, w: Math.min(num(store.get('nj-bill-w')) || 165, num(store.get('nj-bill-h')) || 216), h: Math.max(num(store.get('nj-bill-w')) || 165, num(store.get('nj-bill-h')) || 216),
   dy: num(store.get('nj-bill-dy')), dx: num(store.get('nj-bill-dx')), size: num(store.get('nj-bill-size')) || 100};
 const pageWH = () => pp.page === 'custom' ? [pp.w, pp.h] : [PAGES[pp.page][1], PAGES[pp.page][2]];
 const ON_NAMES = {pre: 'the printed bill paper', plain: 'plain paper', thermal: 'the receipt printer'};
@@ -573,7 +575,7 @@ function dataHtml(b){
 function pageHtml(b, on){
   const [W, H] = pageWH(), k = pp.size / 100;
   const top = H * (on === 'plain' ? .215 : .19) + pp.dy, left = W * .07 + pp.dx, width = W * .86, foot = H * (on === 'plain' ? .865 : .86);
-  let h = '<div class="billpage" style="width:' + W + 'mm;height:' + H + 'mm;--bs:' + (Math.min(W, H * 1.42) / 210 * 9.6 * k).toFixed(2) + 'pt">';
+  let h = '<div class="billpage" style="width:' + W + 'mm;height:' + H + 'mm;--bs:' + (Math.min(10.5, W / 148 * 8) * k).toFixed(2) + 'pt">';
   if(on === 'plain'){
     const fx = W * .045, fy = H * .045;
     h += '<div class="frame" style="left:' + fx + 'mm;top:' + fy + 'mm;right:' + fx + 'mm;bottom:' + fy + 'mm"></div>' +
@@ -669,6 +671,7 @@ async function choosePrint(){
       !(num(v.size) >= 60 && num(v.size) <= 160) ? 'Text size should be from 60 to 160 %.' : Math.abs(num(v.dy)) > 60 || Math.abs(num(v.dx)) > 60 ? 'Move by at most 60 mm.' : ''});
   if(!v) return false;
   pp = {on: v.on, page: v.page, w: num(v.w) || W, h: num(v.h) || H, dy: num(v.dy), dx: num(v.dx), size: num(v.size) || 100};
+  if(pp.w > pp.h) [pp.w, pp.h] = [pp.h, pp.w];   // always upright
   Object.entries({on: pp.on, page: pp.page, w: pp.w, h: pp.h, dy: pp.dy, dx: pp.dx, size: pp.size}).forEach(([k, x]) => store.set('nj-bill-' + k, String(x)));
   if(pp.on === 'thermal' && !prn.how) await chooseReceipt();
   paintPrn(); return true;
