@@ -18,7 +18,7 @@ const APPS = {
   banking: {name: 'Banking', path: 'banking/', desc: 'Deposits, withdrawals and transfers for each bank account, with statements and balances.'},
   crm: {name: 'Customers', path: 'crm/', desc: 'Customers entered on the form: their visits, follow-ups to call back, and a thank-you after they buy.'},
   wishes: {name: 'Birthday & anniversary wishes', path: 'wishes/', desc: 'Today’s birthdays and anniversaries to wish, from the shop’s birthday list and the customers entered on the form.', short: 'Wishes'},
-  estimates: {name: 'Sales estimate', path: 'estimates/', desc: 'Make a sales estimate at the counter with today’s rate: weight, V.A, GST. Print the slip or send it on WhatsApp, and print the bill.', short: 'Estimates'},
+  estimates: {name: 'Sales estimate', path: 'estimates/', desc: 'Make a sales estimate at the counter with today’s rate: weight, V.A, GST. Print the slip or send it on WhatsApp.', short: 'Estimates'},
   designs: {name: 'Design library', path: 'designs/', desc: 'What customers asked for and what to restock, with photos: order it, track it, tell the customer when it arrives.', short: 'Designs'},
   chits: {name: 'Chit scheme', path: 'chits/', desc: 'Monthly savings plans: members, payments with receipts, who is behind, and who is ready to redeem.', short: 'Chits'},
   silver: {name: 'Silver sales & purchase', path: 'silver/', desc: 'Silver sold and bought: weight, touch, rate and amount, with a day book and monthly totals.', short: 'Silver'},

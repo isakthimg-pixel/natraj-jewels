@@ -141,6 +141,7 @@
 <style id="pageRule"></style>
 </head>
 <body class="signed-out not-owner">
+<script>try{ if(sessionStorage.getItem('nj-bills-open') !== '1') document.documentElement.style.visibility = 'hidden'; }catch(x){}</script>
 
 <header class="top">
   <div class="wrap">
@@ -235,7 +236,7 @@
   <div class="wrap">
     <img src="../img/logo-cream.png" alt="Natraj Jewels">
     <span>Bills · 24, Eswaran Kovil St, Tiruppur 641604</span>
-    <span>© <span id="year">2026</span> Natraj Jewels</span>
+    <span id="billKey">© <span id="year">2026</span> Natraj Jewels</span>
   </div>
 </footer>
 
@@ -249,6 +250,10 @@
    SGST and CGST are 1.5% each of the taxable total, cut to the paisa (as the shop's bills are).
    TOTAL Rs. = taxable + both; the bill is rounded to the rupee (ROUND OFF); old gold or silver taken in exchange
    is taken off, and the rest is what was received. Numbers come from the database (prefix/number, exchange number). */
+// only reached from the © line in the Estimates footer (this browser tab); otherwise back to estimates
+const billsOpen = () => { try{ return sessionStorage.getItem('nj-bills-open') === '1'; }catch(x){ return false; } };
+if(!billsOpen()){ location.replace('./'); return; }
+document.getElementById('billKey').addEventListener('click', () => { try{ sessionStorage.removeItem('nj-bills-open'); }catch(x){} location.href = './'; });
 const {sb, esc, must, toast, dialog} = NJ;
 const $ = id => document.getElementById(id);
 const METALS = [['22k', 'Gold 22K', 'gold_22k'], ['18k', 'Gold 18K', 'gold_18k'], ['silver', 'Silver', 'silver']];

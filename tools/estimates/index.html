@@ -106,6 +106,8 @@
   #slip{position:absolute;left:0;top:0;box-shadow:none;width:74mm;padding:0}
   .toast,.notebar{display:none!important}
 }
+body:not(.bills-open) .billx{display:none!important}
+#billKey{cursor:default;-webkit-user-select:none;user-select:none}
 </style>
 </head>
 <body class="signed-out not-owner">
@@ -121,8 +123,8 @@
       <button role="tab" data-tab="new" aria-selected="true">New estimate</button>
       <button role="tab" data-tab="list" aria-selected="false">Estimates</button>
       <button role="tab" data-tab="days" aria-selected="false">By day</button>
-      <button role="tab" data-go="bills.html" aria-selected="false">New bill</button>
-      <button role="tab" data-go="bills.html#list" aria-selected="false">Bills</button>
+      <button role="tab" class="billx" data-go="bills.html" aria-selected="false">New bill</button>
+      <button role="tab" class="billx" data-go="bills.html#list" aria-selected="false">Bills</button>
     </nav>
   </div>
 </header>
@@ -160,7 +162,7 @@
           <button class="btn btn-maroon" type="button" id="ePrint">Save and print</button>
           <p class="prnline" id="prnLine"></p>
           <button class="btn btn-wa" type="button" id="eWa">Send on WhatsApp</button>
-          <button class="btn" type="button" id="eBill">Make a bill from this</button>
+          <button class="btn billx" type="button" id="eBill">Make a bill from this</button>
           <button class="btn" type="button" id="ePreview">See the slip</button>
           <button class="btn" type="button" id="eNew">Start a new estimate</button>
         </div>
@@ -200,7 +202,7 @@
   <div class="wrap">
     <img src="../img/logo-cream.png" alt="Natraj Jewels">
     <span>Sales estimate · 24, Eswaran Kovil St, Tiruppur 641604</span>
-    <span>© <span id="year">2026</span> Natraj Jewels</span>
+    <span id="billKey">© <span id="year">2026</span> Natraj Jewels</span>
   </div>
 </footer>
 
@@ -514,6 +516,14 @@ $('eWa').onclick = async () => {
   catch(x){ if(w) w.close(); if(!$('eErr').textContent) toast(x.message); }
 };
 
+// Bills stay out of sight: tapping the © line in the footer shows (or hides) them, for this browser tab only
+const billsOpen = () => { try{ return sessionStorage.getItem('nj-bills-open') === '1'; }catch(x){ return false; } };
+document.body.classList.toggle('bills-open', billsOpen());
+$('billKey').addEventListener('click', () => {
+  const on = !billsOpen();
+  try{ if(on) sessionStorage.setItem('nj-bills-open', '1'); else sessionStorage.removeItem('nj-bills-open'); }catch(x){}
+  document.body.classList.toggle('bills-open', on);
+});
 // the estimate, saved, becomes a bill in the Bills page
 $('eBill').onclick = async () => {
   try{ const e = await save(); location.href = 'bills.html#from=' + encodeURIComponent(e.id); }
