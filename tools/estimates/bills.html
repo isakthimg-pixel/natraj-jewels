@@ -33,7 +33,10 @@
 .bf{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;align-items:start}
 @media (max-width:900px){.bf{grid-template-columns:1fr}}
 .bf > *{min-width:0}
-.cust{display:grid;grid-template-columns:1.3fr 1fr .9fr;gap:12px}
+.cust{display:grid;grid-template-columns:1fr 1.3fr 1fr .9fr;gap:12px}
+.hint{font-size:.8rem;color:var(--muted);margin:-4px 0 0}
+.exno{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.exno label{flex:0 1 220px}
 .cust .wide{grid-column:1/-1}
 @media (max-width:640px){.cust{grid-template-columns:1fr}}
 .cust textarea{min-height:64px;resize:vertical}
@@ -175,11 +178,13 @@
       <div style="display:grid;gap:16px">
         <div class="form panel" style="gap:12px">
           <div class="cust">
+            <label>Bill no<input class="input" id="bNo" maxlength="30" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase" placeholder="e.g. NAT27SA/1808"></label>
             <label>Customer name<input class="input" id="bName" maxlength="80" placeholder="Mr./Ms."></label>
             <label>Mobile number<input class="input" id="bPhone" type="tel" inputmode="numeric" maxlength="16" placeholder="10 digits"></label>
             <label>Bill date<input class="input" id="bDate" type="date"></label>
             <label class="wide">Address<textarea class="input" id="bAddr" maxlength="300" rows="2" placeholder="Door no, street, area, town"></textarea></label>
           </div>
+          <p class="hint" id="lastNo"></p>
           <p class="err" id="bPhoneErr" role="alert"></p>
         </div>
 
@@ -188,6 +193,7 @@
         <div class="bar"><button class="btn" type="button" id="addItem">+ Add another item</button></div>
 
         <div class="sect"><h3>Old gold / silver exchange</h3><small>Leave empty if none.</small></div>
+        <div class="exno" id="exNoWrap" hidden><label>Exchange no<input class="input" id="bExNo" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="e.g. 713"></label><p class="hint" id="lastEx" style="margin:0 0 10px"></p></div>
         <div class="rows" id="exch"></div>
         <div class="bar"><button class="btn" type="button" id="addEx">+ Add old gold or silver</button></div>
 
@@ -221,7 +227,7 @@
       <div class="heading"><span class="eyebrow">History</span><h2 id="lTitle">Bills</h2></div>
       <div class="bar">
         <input class="input search" id="q" type="search" placeholder="Search bill no, name, phone or item" aria-label="Search bills" autocomplete="off">
-        <button class="btn owner-only" type="button" id="setBtn">Bill numbers, GSTIN &amp; HSN</button>
+        <button class="btn owner-only" type="button" id="setBtn">GSTIN &amp; HSN codes</button>
       </div>
     </div></div>
     <div class="wrap content">
@@ -259,7 +265,7 @@ const $ = id => document.getElementById(id);
 const METALS = [['22k', 'Gold 22K', 'gold_22k'], ['18k', 'Gold 18K', 'gold_18k'], ['silver', 'Silver', 'silver']];
 const EX_METALS = [['old_gold', 'Old gold', 'gold_22k'], ['old_silver', 'Old silver', 'silver']];
 const MODES = {CASH: 'CASH', UPI: 'UPI', CARD: 'CARD', BANK: 'BANK'};
-let rate = null, set = {}, items = [], exch = [], cur = null, dirty = false, list = [], curTab = 'new', fromEst = null;
+let rate = null, set = {}, items = [], exch = [], cur = null, dirty = false, list = [], curTab = 'new', fromEst = null, last = null;
 
 const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
 const r3 = n => Math.round((n + Number.EPSILON) * 1000) / 1000;
@@ -316,7 +322,23 @@ const filledEx = x => num(x.gross) > 0 || (x.amtSet && num(x.amount) > 0);
 /* ---------- rates and settings ---------- */
 async function loadBase(){
   rate = (must(await sb.from('rates').select('*').order('set_at', {ascending: false}).limit(1)) || [])[0] || null;
-  set = (await sb.from('settings').select('bill_prefix, bill_start, exchange_start, gstin, bill_hsn').eq('id', 1).maybeSingle()).data || {};
+  set = (await sb.from('settings').select('gstin, bill_hsn').eq('id', 1).maybeSingle()).data || {};
+  await loadLast();
+}
+// the latest bill and exchange numbers, as a reminder of what comes next (the numbers are typed by hand)
+async function loadLast(){
+  const lb = (must(await sb.from('bills').select('bill_no').order('made_at', {ascending: false}).limit(1)) || [])[0];
+  const lx = (must(await sb.from('bills').select('exchange_no').not('exchange_no', 'is', null).order('made_at', {ascending: false}).limit(1)) || [])[0];
+  last = {bill: lb ? lb.bill_no : '', ex: lx ? lx.exchange_no : null};
+  paintLast();
+}
+const nextOf = v => { const m = String(v || '').match(/^(.*?)(\d+)$/); return m ? m[1] + String(Number(m[2]) + 1).padStart(m[2].length, '0') : ''; };
+function paintLast(){
+  if(!last) return;
+  $('lastNo').textContent = cur ? '' : last.bill ? 'Last bill: ' + last.bill + ' (next would be ' + nextOf(last.bill) + ')' : 'Type the number from your bill book.';
+  $('lastEx').textContent = cur && cur.exchange_no ? '' : last.ex != null ? 'Last exchange: ' + last.ex + ' (next would be ' + (last.ex + 1) + ')' : '';
+  $('bNo').placeholder = last.bill ? nextOf(last.bill) : 'e.g. NAT27SA/1808';
+  $('bExNo').placeholder = last.ex != null ? String(last.ex + 1) : 'e.g. 713';
 }
 function renderRate(){
   const rs = billRates();
@@ -361,6 +383,7 @@ function renderEx(){
       '<label>Amount ₹<input class="input' + (x.amtSet ? '' : ' auto') + '" data-g="amount" inputmode="decimal" maxlength="12" value="' + esc(x.amtSet ? x.amount : (c.amount ? f2(c.amount) : '')) + '" placeholder="net × rate"></label><span></span></div>' +
       '<div class="calc" data-xcalc="' + i + '">' + (c.gross || c.amount ? 'Net <b>' + f3(c.net) + ' g</b> @ ' + esc(inr(c.rate || 0)) + ' · <b>' + esc(inr(c.amount)) + '</b>' : 'Type the weight.') + '</div></div>';
   }).join('');
+  $('exNoWrap').hidden = !exch.length;
   renderSum();
 }
 function current(){
@@ -377,6 +400,7 @@ function renderSum(){
     '<div class="words">[Rupees ' + esc(words(t.billTotal)) + ' Only]</div>';
   $('bSaved').hidden = !cur;
   if(cur) $('bSaved').textContent = dirty ? 'Changed since saving. Print to save the change to bill ' + cur.bill_no + '.' : '✓ Saved as bill ' + cur.bill_no + (cur.exchange_no ? ' · exchange no ' + cur.exchange_no : '') + '.';
+  paintLast();
   $('bCancelled').hidden = !(cur && cur.cancelled);
   $('bCancel').hidden = !cur; $('bCancel').textContent = cur && cur.cancelled ? 'Restore this bill' : 'Cancel this bill';
   $('nTitle').textContent = cur ? 'Bill ' + cur.bill_no : fromEst ? 'Bill from estimate ' + fromEst.est_no : 'New bill';
@@ -427,7 +451,7 @@ $('items').addEventListener('click', e => {
 $('exch').addEventListener('click', e => { const d = e.target.closest('[data-xdel]'); if(!d) return; exch.splice(Number(d.dataset.xdel), 1); dirty = true; renderEx(); });
 $('addItem').onclick = () => { items.push(newItem()); dirty = true; renderItems(); const last = $('items').lastElementChild; if(last){ last.scrollIntoView({behavior: 'smooth', block: 'center'}); last.querySelector('[data-f="desc"]').focus(); } };
 $('addEx').onclick = () => { exch.push(newEx()); dirty = true; renderEx(); const last = $('exch').lastElementChild; if(last){ last.scrollIntoView({behavior: 'smooth', block: 'center'}); last.querySelector('[data-g="gross"]').focus(); } };
-['bName', 'bAddr', 'bDate'].forEach(id => $(id).addEventListener('input', () => { dirty = true; renderSum(); }));
+['bNo', 'bExNo', 'bName', 'bAddr', 'bDate'].forEach(id => $(id).addEventListener('input', () => { dirty = true; renderSum(); }));
 $('bMode').addEventListener('change', () => { dirty = true; renderSum(); });
 $('bPhone').addEventListener('input', () => { dirty = true; const d = tenDigits($('bPhone').value); if($('bPhone').value !== d) $('bPhone').value = d; $('bPhoneErr').textContent = d.length > 10 ? 'The mobile number has ' + d.length + ' digits. It must be exactly 10.' : ''; });
 $('bPhone').addEventListener('blur', () => { const d = tenDigits($('bPhone').value); $('bPhoneErr').textContent = d && d.length !== 10 ? 'The mobile number has ' + d.length + ' digit' + (d.length === 1 ? '' : 's') + '. It must be exactly 10.' : ''; });
@@ -451,7 +475,7 @@ $('fitGo').onclick = () => {
 
 function newBill(){
   cur = null; fromEst = null; dirty = false; items = [newItem()]; exch = [];
-  $('bName').value = ''; $('bPhone').value = ''; $('bAddr').value = ''; $('bDate').value = todayIso(); $('bMode').value = 'CASH'; $('fitTo').value = '';
+  $('bNo').value = ''; $('bExNo').value = ''; $('bName').value = ''; $('bPhone').value = ''; $('bAddr').value = ''; $('bDate').value = todayIso(); $('bMode').value = 'CASH'; $('fitTo').value = '';
   $('bPhoneErr').textContent = ''; $('bErr').textContent = '';
   renderRate(); renderItems(); renderEx();
 }
@@ -484,6 +508,8 @@ function check(){
   if(ls.some(l => !(l.tax > 0))) return 'Every item needs an amount. Type it where there is no rate.';
   if(its.some(it => it.netSet && num(it.net) > num(it.gross) && num(it.gross) > 0)) return 'Net weight cannot be more than gross weight.';
   if(exs.some(x => !(exOf(x, billRates()).amount > 0))) return 'Every old gold or silver line needs an amount.';
+  if(!$('bNo').value.trim()) return 'Type the bill number from your bill book.';
+  if(exs.length && !/^\d{1,8}$/.test($('bExNo').value.trim())) return 'Type the exchange number (digits only).';
   if(!$('bName').value.trim()) return 'Type the customer’s name.';
   const d = tenDigits($('bPhone').value); if(d && d.length !== 10) return 'The mobile number must be exactly 10 digits.';
   if(!$('bDate').value) return 'Choose the bill date.';
@@ -491,7 +517,7 @@ function check(){
 }
 function rowNow(){
   const {its, exs, ls, xs} = current(), t = sums(ls, xs), rs = billRates();
-  return {bill_date: $('bDate').value, customer_name: $('bName').value.trim().replace(/\s+/g, ' ').slice(0, 80), address: $('bAddr').value.trim().slice(0, 300), phone: tenDigits($('bPhone').value),
+  return {bill_no: $('bNo').value.trim().toUpperCase().slice(0, 30), exchange_no: exs.length ? Number($('bExNo').value.trim()) || null : null, bill_date: $('bDate').value, customer_name: $('bName').value.trim().replace(/\s+/g, ' ').slice(0, 80), address: $('bAddr').value.trim().slice(0, 300), phone: tenDigits($('bPhone').value),
     gold_rate: rs.gold_22k ?? null, gold18_rate: rs.gold_18k ?? null, silver_rate: rs.silver ?? null,
     items: its.map((it, k) => ({metal: it.metal, desc: String(it.desc || descOf(it.metal)).trim().toUpperCase().slice(0, 40), hsn: String(it.hsn || '').trim().slice(0, 10), pcs: Math.max(1, Math.round(num(it.pcs)) || 1),
       gross: ls[k].gross, net: ls[k].net, amount: ls[k].amount, va: ls[k].va})),
@@ -503,8 +529,13 @@ async function save(){
   if(cur && !dirty) return cur;
   const row = rowNow();
   if(!cur && fromEst) row.estimate_id = fromEst.id;
-  cur = cur ? must(await sb.from('bills').update(row).eq('id', cur.id).select('*').single()) : must(await sb.from('bills').insert(row).select('*').single());
-  dirty = false; list = []; renderRate(); renderSum();
+  // the same number twice: say so plainly
+  const dupe = live => { const b = (list || []).find(x => !x.cancelled && x.bill_no.toUpperCase() === row.bill_no && (!cur || x.id !== cur.id)); return b; };
+  if(dupe()){ const m = 'Bill ' + row.bill_no + ' is already used. Check the number.'; $('bErr').textContent = m; throw new Error(m); }
+  const r = cur ? await sb.from('bills').update(row).eq('id', cur.id).select('*').single() : await sb.from('bills').insert(row).select('*').single();
+  if(r.error){ const m = /bill_no_live|duplicate|already/i.test(r.error.message || '') ? 'Bill ' + row.bill_no + ' is already used. Check the number.' : r.error.message; $('bErr').textContent = m; throw new Error(m); }
+  cur = r.data;
+  dirty = false; list = []; renderRate(); renderSum(); loadLast().catch(() => {});
   return cur;
 }
 
@@ -712,7 +743,7 @@ $('bPrint').onclick = async () => {
 // the bill as it will print, before saving (the number shows once saved)
 function draft(){
   const r = rowNow();
-  return Object.assign(r, {bill_no: cur ? cur.bill_no : (set.bill_prefix ? set.bill_prefix + '/' : '') + '(next)', exchange_no: cur && cur.exchange_no ? cur.exchange_no : r.exchange.length ? '(next)' : null, cancelled: !!(cur && cur.cancelled)});
+  return Object.assign(r, {cancelled: !!(cur && cur.cancelled)});
 }
 $('bPreview').onclick = () => {
   const err = check(); $('bErr').textContent = err; if(err && !(cur && cur.cancelled)) return;
@@ -744,7 +775,7 @@ async function loadList(){
 }
 function renderList(){
   const q = $('q').value.trim().toLowerCase(), qd = digits(q);
-  const found = list.filter(b => !q || b.bill_no.toLowerCase().includes(q) || String(b.seq) === q || b.customer_name.toLowerCase().includes(q) || (qd.length >= 3 && b.phone.includes(qd)) || b.items.some(i => (i.desc || '').toLowerCase().includes(q)));
+  const found = list.filter(b => !q || b.bill_no.toLowerCase().includes(q) || b.customer_name.toLowerCase().includes(q) || (qd.length >= 3 && b.phone.includes(qd)) || b.items.some(i => (i.desc || '').toLowerCase().includes(q)));
   const live = list.filter(b => !b.cancelled);
   $('lTitle').textContent = list.length ? live.length + ' bill' + (live.length === 1 ? '' : 's') + (list.length >= 500 ? ' (latest 500)' : '') : 'Bills';
   $('bList').innerHTML = found.length ? found.slice(0, 200).map(b =>
@@ -760,6 +791,7 @@ function openBill(b){
   cur = b; fromEst = null; dirty = false;
   items = b.items.map(i => ({metal: i.metal, desc: i.desc, hsn: i.hsn, pcs: i.pcs, gross: f3(i.gross), net: f3(i.net), netSet: Number(i.net) !== Number(i.gross), amount: f2(i.amount), amtSet: true, va: Number(i.va) ? f2(i.va) : ''}));
   exch = b.exchange.map(x => ({metal: x.metal, desc: x.desc, hsn: x.hsn, gross: f3(x.gross), net: f3(x.net), netSet: Number(x.net) !== Number(x.gross), rate: f2(x.rate), rateSet: true, amount: f2(x.amount), amtSet: true}));
+  $('bNo').value = b.bill_no; $('bExNo').value = b.exchange_no == null ? '' : String(b.exchange_no);
   $('bName').value = b.customer_name; $('bPhone').value = b.phone; $('bAddr').value = b.address; $('bDate').value = b.bill_date; $('bMode').value = b.pay_mode in MODES ? b.pay_mode : 'CASH'; $('fitTo').value = '';
   $('bPhoneErr').textContent = ''; $('bErr').textContent = '';
   location.hash = ''; route();
@@ -767,21 +799,15 @@ function openBill(b){
 }
 $('setBtn').onclick = async () => {
   const hs = Object.assign({}, HSN_DEFAULT, set.bill_hsn || {});
-  const v = await dialog({title: 'Bill numbers, GSTIN & HSN', ok: 'Save',
-    msg: 'Bills are numbered PREFIX/NUMBER in order. A new prefix starts again from the number below (for a new financial year, for example).',
+  const v = await dialog({title: 'GSTIN & HSN codes', ok: 'Save', msg: 'These print on every bill. Bill and exchange numbers are typed on each bill.',
     fields: [
-      {id: 'prefix', label: 'Bill number prefix', value: set.bill_prefix || '', maxlength: 20},
-      {id: 'start', label: 'First number for a new prefix (or the next number if it is higher than the last bill)', value: String(set.bill_start || 1), maxlength: 8},
-      {id: 'exs', label: 'Exchange numbers start from', value: String(set.exchange_start || 1), maxlength: 8},
       {id: 'gstin', label: 'GSTIN', value: set.gstin || '', maxlength: 20},
       {id: 'h22', label: 'HSN: gold', value: hs['22k'], maxlength: 10},
       {id: 'hs', label: 'HSN: silver', value: hs.silver, maxlength: 10},
       {id: 'hog', label: 'HSN: old gold', value: hs.old_gold, maxlength: 10},
-      {id: 'hos', label: 'HSN: old silver', value: hs.old_silver, maxlength: 10}],
-    validate: async v => !(num(v.start) >= 1) || !(num(v.exs) >= 1) ? 'Numbers start from 1 or more.' : !/^[A-Za-z0-9-]*$/.test(v.prefix) ? 'Use letters, numbers and - in the prefix.' : ''});
+      {id: 'hos', label: 'HSN: old silver', value: hs.old_silver, maxlength: 10}]});
   if(!v) return;
-  const row = {bill_prefix: v.prefix.toUpperCase(), bill_start: Math.round(num(v.start)), exchange_start: Math.round(num(v.exs)), gstin: v.gstin.toUpperCase(),
-    bill_hsn: {'22k': v.h22, '18k': v.h22, silver: v.hs, old_gold: v.hog, old_silver: v.hos}};
+  const row = {gstin: v.gstin.toUpperCase(), bill_hsn: {'22k': v.h22, '18k': v.h22, silver: v.hs, old_gold: v.hog, old_silver: v.hos}};
   try{ must(await sb.from('settings').update(row).eq('id', 1).select()); Object.assign(set, row); toast('Saved'); }catch(x){ toast(x.message); }
 };
 

@@ -4,7 +4,7 @@
 (function(){
 'use strict';
 const BASE = 'https://uottxgpjgakinqprexsp.supabase.co';
-const KEY = 'natraj-demo-db-v54';
+const KEY = 'natraj-demo-db-v55';
 const APPS = ['attendance', 'rates', 'todo', 'expenses', 'banking', 'crm', 'wishes', 'estimates', 'designs', 'chits', 'silver', 'campaigns', 'jobs'];
 const pad = n => String(n).padStart(2, '0');
 const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -466,6 +466,7 @@ const canUse = (p, app) => !!p && (p.is_owner || p.apps.includes(app));
 const isOff = day => db.settings[0].weekly_off === dow(day);
 
 function cmp(a, op, b){
+  if(op === 'not'){ const [op2, ...v2] = b.split('.'); return !cmp(a, op2, v2.join('.')); }
   a = a === null || a === undefined ? (op === 'is' ? 'null' : '') : String(a);
   if(op === 'eq' || op === 'is') return a === b;
   if(op === 'neq') return a !== b;
@@ -899,28 +900,26 @@ function rest(method, table, params, body, headers, me){
     if(method !== 'GET' && !wantRows) return {status: 204, body: null};
     return {status: 200, body: single ? (out[0] ? JSON.parse(JSON.stringify(out[0])) : null) : out.map(r => JSON.parse(JSON.stringify(r)))};
   }
-  if(table === 'bills'){   // numbered PREFIX/NUMBER, exchange numbers, who and when, like migration 061
+  if(table === 'bills'){   // numbers typed by hand; a live bill number used once; who and when stamped, like migrations 061-062
     db.bills = db.bills || [];
-    const st = db.settings[0] || {};
-    const nextEx = () => Math.max(db.bills.reduce((a, r) => Math.max(a, r.exchange_no || 0), 0) + 1, st.exchange_start || 1);
+    const norm = r => { r.bill_no = String(r.bill_no || '').trim().toUpperCase(); if(!(r.exchange || []).length) r.exchange_no = null; };
+    const clash = (no, id) => db.bills.some(r => !r.cancelled && r.id !== id && r.bill_no === no);
     let out = db.bills.filter(r => matches(r, params));
     if(method === 'GET') out = sortBy(out.slice(), params.get('order'));
     else if(method === 'POST'){
-      out = (Array.isArray(body) ? body : [body]).map(b => {
-        const prefix = st.bill_prefix || '', seq = Math.max(db.bills.filter(r => r.prefix === prefix).reduce((a, r) => Math.max(a, r.seq), 0) + 1, st.bill_start || 1);
-        const r = Object.assign({id: uid(), customer_name: '', address: '', phone: '', items: [], exchange: [], pay_mode: 'CASH', cancelled: false, estimate_id: null}, b,
-          {prefix, seq, bill_no: prefix ? prefix + '/' + seq : String(seq), made_at: new Date().toISOString(), created_by: me.user_id, created_by_name: me.name});
-        r.exchange_no = (r.exchange || []).length ? nextEx() : null;
-        db.bills.push(r); return r;
-      });
+      const rows = (Array.isArray(body) ? body : [body]).map(b => { const r = Object.assign({id: uid(), customer_name: '', address: '', phone: '', items: [], exchange: [], pay_mode: 'CASH', cancelled: false, estimate_id: null}, b,
+        {made_at: new Date().toISOString(), created_by: me.user_id, created_by_name: me.name}); norm(r); return r; });
+      if(rows.some(r => !r.bill_no)) return {status: 400, body: {message: 'Type the bill number.'}};
+      if(rows.some(r => clash(r.bill_no, r.id))) return {status: 409, body: {message: 'duplicate key value violates unique constraint "bills_bill_no_live"'}};
+      db.bills.push(...rows); out = rows;
     } else if(method === 'PATCH'){
       out = out.filter(r => me.is_owner || r.created_by === me.user_id);
-      out.forEach(r => {
-        const keep = {id: r.id, prefix: r.prefix, seq: r.seq, bill_no: r.bill_no, made_at: r.made_at, created_by: r.created_by, created_by_name: r.created_by_name, exchange_no: r.exchange_no, cancelled: r.cancelled};
-        Object.assign(r, body, keep);
-        if(me.is_owner && 'cancelled' in body) r.cancelled = !!body.cancelled;
-        if((r.exchange || []).length && !r.exchange_no) r.exchange_no = nextEx();
-      });
+      for(const r of out){
+        const next = Object.assign({}, r, body, {id: r.id, made_at: r.made_at, created_by: r.created_by, created_by_name: r.created_by_name, cancelled: me.is_owner && 'cancelled' in body ? !!body.cancelled : r.cancelled});
+        norm(next);
+        if(!next.cancelled && clash(next.bill_no, r.id)) return {status: 409, body: {message: 'duplicate key value violates unique constraint "bills_bill_no_live"'}};
+        Object.assign(r, next);
+      }
     }
     if(method !== 'GET' && !wantRows) return {status: 204, body: null};
     return {status: 200, body: single ? (out[0] ? JSON.parse(JSON.stringify(out[0])) : null) : out.map(r => JSON.parse(JSON.stringify(r)))};
